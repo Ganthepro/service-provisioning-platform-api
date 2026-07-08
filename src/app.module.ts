@@ -17,9 +17,17 @@ import { SpanStatusCode } from '@opentelemetry/api';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { dotenvConfig } from './shared/config/dotenv.config';
 import { GLOBAL_CONFIG } from './shared/constants/global-config.constant';
+import { MongooseModule } from '@nestjs/mongoose';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
+    MongooseModule.forRootAsync({
+      useFactory: (configService: ConfigService) => ({
+        uri: configService.getOrThrow<string>(GLOBAL_CONFIG.MONGO_URI),
+      }),
+      inject: [ConfigService],
+    }),
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: dotenvConfig,
@@ -64,7 +72,8 @@ import { GLOBAL_CONFIG } from './shared/constants/global-config.constant';
           ]
         })
       })
-    })
+    }),
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

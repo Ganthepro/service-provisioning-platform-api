@@ -1,5 +1,5 @@
 import * as Joi from 'joi';
-import { Environment } from '../enum/environement.enum';
+import { Environment } from '../enum/environment.enum';
 
 export const dotenvConfig = Joi.object({
     PORT: Joi.number().port(),
@@ -12,6 +12,8 @@ export const dotenvConfig = Joi.object({
         otherwise: Joi.boolean().default(false),
     }),
     SERVICE_NAME: Joi.string().required(),
-    TELEMETRY_ENDPOINT: Joi.string().required(),
+    TELEMETRY_ENDPOINT: Joi.string().optional(),
     PROMETHEUS_PORT: Joi.number().port().default(9000),
+    CORS_ALLOW_ORIGIN: Joi.string().required(),
+    MONGO_URI: Joi.string().required(),
 });
