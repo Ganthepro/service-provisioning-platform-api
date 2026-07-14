@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { GLOBAL_CONFIG } from './shared/constants/global-config.constant';
 import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe';
+import { RequestMethod } from '@nestjs/common/enums/request-method.enum';
 import { HttpStatus } from '@nestjs/common/enums/http-status.enum';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
@@ -31,7 +32,9 @@ async function bootstrap() {
     optionsSuccessStatus: HttpStatus.OK,
     exposedHeaders: 'Authorization',
   });
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', {
+    exclude: [{ path: '', method: RequestMethod.GET }],
+  });
 
   if (configService.getOrThrow<string>(GLOBAL_CONFIG.IS_DEVELOPMENT)) {
     const config = new DocumentBuilder()
