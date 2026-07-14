@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, InternalServerErrorException, NotFound
 import { User, UserDocument } from "./users.schema";
 import { CreateUserDto } from "./dtos/create-user.dto";
 import { InjectModel } from "@nestjs/mongoose";
-import { Model, Error, QueryFilter, UpdateQuery, QueryOptions } from "mongoose";
+import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
 import { PaginatedUserResponseDto, UserQueryDto } from "./dtos";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
 
@@ -26,7 +26,7 @@ export class UsersService {
     }
 
     async findOne(
-        filter: QueryFilter<UserDocument>,
+        filter: FilterQuery<UserDocument>,
     ): Promise<Pick<UserDocument, 'id' | keyof User>> {
         try {
             return await this.userModel.findOne(filter).orFail()
@@ -56,7 +56,7 @@ export class UsersService {
     }
 
     async update(
-        filter: QueryFilter<UserDocument>,
+        filter: FilterQuery<UserDocument>,
         update: UpdateQuery<UserDocument>,
         options: QueryOptions<UserDocument>,
     ): Promise<Pick<UserDocument, 'id' | keyof User>> {
@@ -75,7 +75,7 @@ export class UsersService {
     }
 
     async delete(
-        filter: QueryFilter<UserDocument>,
+        filter: FilterQuery<UserDocument>,
     ): Promise<void> {
         try {
             await this.userModel.findOneAndDelete(filter).orFail();

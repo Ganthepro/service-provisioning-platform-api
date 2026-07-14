@@ -1,0 +1,37 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '${PORT:-8000}:${PORT:-8000}'
+      - '${PROMETHEUS_PORT:-9000}:${PROMETHEUS_PORT:-9000}'
+    environment:
+      - PORT=${PORT:-8000}
+      - ENVIRONMENT=${ENVIRONMENT:-dev}
+      - IS_DEVELOPMENT=${IS_DEVELOPMENT:-true}
+      - SERVICE_NAME=${SERVICE_NAME:-service-provisioning-platform-api}
+      - TELEMETRY_ENDPOINT
+      - PROMETHEUS_PORT=${PROMETHEUS_PORT:-9000}
+      - CORS_ALLOW_ORIGIN=${CORS_ALLOW_ORIGIN:-*}
+      - MONGO_URI=mongodb://mongo:27017/service-provisioning-platform
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

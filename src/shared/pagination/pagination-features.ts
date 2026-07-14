@@ -1,4 +1,4 @@
-import mongoose, { QueryFilter } from 'mongoose';
+import mongoose, { FilterQuery } from 'mongoose';
 import { PaginationQueryDto } from './dtos';
 
 export class PaginationFeatures<T> {
@@ -14,7 +14,7 @@ export class PaginationFeatures<T> {
         this.query = query;
     }
 
-    filter(filter?: QueryFilter<T>) {
+    filter(filter?: FilterQuery<T>) {
         const queryObj = { ...this.query };
         const excludedFields = ['page', 'sort', 'limit'];
         excludedFields.forEach((fields) => {
