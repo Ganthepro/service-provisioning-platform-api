@@ -17,9 +17,12 @@ export class UsersService {
         createUserDto: CreateUserDto,
     ): Promise<Pick<UserDocument, 'id' | keyof User>> {
         try {
-            const userDocument = new this.userModel(createUserDto);
-            userDocument.role = Role.User;
-            return await this.userModel.create(userDocument);
+            // `role` is assigned here rather than taken from the DTO so a
+            // client cannot escalate its own privileges at sign-up.
+            return await this.userModel.create({
+                ...createUserDto,
+                role: Role.User,
+            });
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);

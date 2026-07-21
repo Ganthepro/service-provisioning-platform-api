@@ -81,7 +81,11 @@ describe('UsersService', () => {
             modelMock.create.mockResolvedValue(mockUser);
 
             await expect(service.create(dto)).resolves.toEqual(mockUser);
-            expect(modelMock.create).toHaveBeenCalledWith(dto);
+            // `role` is forced to Role.User rather than read from the DTO.
+            expect(modelMock.create).toHaveBeenCalledWith({
+                ...dto,
+                role: Role.User,
+            });
         });
 
         it('throws BadRequestException on a validation error', async () => {
