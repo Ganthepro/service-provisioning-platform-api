@@ -1,4 +1,4 @@
-import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Param, Query } from "@nestjs/common";
+import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { PaginatedUserResponseDto, UserQueryDto } from "./dtos";
 import { UserResponseDto } from "./dtos/user-response.dto";
@@ -6,6 +6,7 @@ import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
 import { CreateUserDto } from "./dtos/create-user.dto";
 import { UpdateUserDto } from "./dtos/update-user.dto";
 import { UsersService } from "./users.service";
+import { ObjectId } from "src/shared/decorators/object-id.decorator";
 
 @Injectable()
 @Controller("users")
@@ -75,7 +76,7 @@ export class UsersController {
     })
     @HttpCode(HttpStatus.OK)
     async findOne(
-        @Param("id") id: string,
+        @ObjectId("id") id: string,
     ): Promise<UserResponseDto> {
         const user = await this.userService.findOne({ _id: id });
         return new UserResponseDto(user);
@@ -99,7 +100,7 @@ export class UsersController {
     })
     @HttpCode(HttpStatus.OK)
     async update(
-        @Param("id") id: string,
+        @ObjectId("id") id: string,
         @Body() updateUserDto: UpdateUserDto,
     ): Promise<UserResponseDto> {
         const user = await this.userService.update(
@@ -127,7 +128,7 @@ export class UsersController {
     })
     @HttpCode(HttpStatus.NO_CONTENT)
     async delete(
-        @Param("id") id: string,
+        @ObjectId("id") id: string,
     ): Promise<void> {
         await this.userService.delete({ _id: id });
     }

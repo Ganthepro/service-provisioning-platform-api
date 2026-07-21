@@ -5,6 +5,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
 import { PaginatedUserResponseDto, UserQueryDto } from "./dtos";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
+import { Role } from "src/shared/enum/role.enum";
 
 @Injectable()
 export class UsersService {
@@ -16,7 +17,9 @@ export class UsersService {
         createUserDto: CreateUserDto,
     ): Promise<Pick<UserDocument, 'id' | keyof User>> {
         try {
-            return await this.userModel.create(createUserDto);
+            const userDocument = new this.userModel(createUserDto);
+            userDocument.role = Role.User;
+            return await this.userModel.create(userDocument);
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);
