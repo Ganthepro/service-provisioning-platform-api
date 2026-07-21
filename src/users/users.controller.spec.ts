@@ -13,6 +13,7 @@ const mockUser = {
     firstname: 'John',
     lastname: 'Doe',
     role: Role.User,
+    createdAt: new Date(),
 };
 
 describe('UsersController', () => {

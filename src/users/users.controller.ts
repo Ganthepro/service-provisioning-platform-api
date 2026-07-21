@@ -1,5 +1,5 @@
 import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
-import { ApiResponse } from "@nestjs/swagger";
+import { ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PaginatedUserResponseDto, UserQueryDto } from "./dtos";
 import { UserResponseDto } from "./dtos/user-response.dto";
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
@@ -74,6 +74,11 @@ export class UsersController {
         description: 'Internal server error',
         type: ErrorResponseDto,
     })
+    @ApiParam({
+        name: "id",
+        description: "The unique identifier of the user",
+        type: String,
+    })
     @HttpCode(HttpStatus.OK)
     async findOne(
         @ObjectId("id") id: string,
@@ -97,6 +102,11 @@ export class UsersController {
         status: HttpStatus.INTERNAL_SERVER_ERROR,
         description: 'Internal server error',
         type: ErrorResponseDto,
+    })
+    @ApiParam({
+        name: "id",
+        description: "The unique identifier of the user",
+        type: String,
     })
     @HttpCode(HttpStatus.OK)
     async update(
@@ -125,6 +135,11 @@ export class UsersController {
         status: HttpStatus.INTERNAL_SERVER_ERROR,
         description: 'Internal server error',
         type: ErrorResponseDto,
+    })
+    @ApiParam({
+        name: "id",
+        description: "The unique identifier of the user",
+        type: String,
     })
     @HttpCode(HttpStatus.NO_CONTENT)
     async delete(
