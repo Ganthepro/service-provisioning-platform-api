@@ -20,11 +20,15 @@ import { GLOBAL_CONFIG } from './shared/constants/global-config.constant';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './users/users.module';
 import { TemplatesModule } from './templates/templates.module';
+import { MicroservicesModule } from './microservices/microservices.module';
+import { DeploymentsModule } from './deployments/deployments.module';
 
 @Module({
   imports: [
     UsersModule,
     TemplatesModule,
+    MicroservicesModule,
+    DeploymentsModule,
     MongooseModule.forRootAsync({
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>(GLOBAL_CONFIG.MONGO_URI),
