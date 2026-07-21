@@ -1,7 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsEnum, IsMongoId, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+import { IsEnum, IsMongoId, IsNotEmpty, IsString } from "class-validator";
 import { Environment } from "src/shared/enum/environment.enum";
-import { Status } from "src/shared/enum/status.enum";
 
 export class CreateDeploymentDto {
     @IsNotEmpty()
@@ -13,6 +12,7 @@ export class CreateDeploymentDto {
     })
     targetEnv!: Environment;
 
+    // TODO: Consider removing this field and using the authenticated user instead.
     @IsNotEmpty()
     @IsMongoId()
     @ApiProperty({
@@ -44,13 +44,4 @@ export class CreateDeploymentDto {
         example: "sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
     })
     digest!: string;
-
-    @IsOptional()
-    @IsEnum(Status)
-    @ApiPropertyOptional({
-        description: "The status of the deployment; defaults to initializing",
-        enum: Status,
-        example: Status.Initializing
-    })
-    status?: Status;
 }

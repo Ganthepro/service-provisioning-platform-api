@@ -9,7 +9,6 @@ import {
     DeploymentQueryDto,
     DeploymentResponseDto,
     PaginatedDeploymentResponseDto,
-    UpdateDeploymentDto,
 } from './dtos';
 
 const deployedBy = new Types.ObjectId('507f1f77bcf86cd799439011');
@@ -34,7 +33,6 @@ describe('DeploymentsController', () => {
         create: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
-        update: jest.fn(),
         delete: jest.fn(),
     };
 
@@ -124,22 +122,10 @@ describe('DeploymentsController', () => {
         });
     });
 
-    describe('update', () => {
-        it('updates by id with { new: true } and returns a DeploymentResponseDto', async () => {
-            const dto: UpdateDeploymentDto = { status: Status.Failure };
-            const updated = { ...mockDeployment, status: Status.Failure };
-            serviceMock.update.mockResolvedValue(updated);
-
-            const result = await controller.update(mockDeployment.id, dto);
-
-            expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockDeployment.id },
-                dto,
-                { new: true },
-            );
-            expect(result).toBeInstanceOf(DeploymentResponseDto);
-            expect(result.status).toBe(Status.Failure);
-        });
+    it('exposes no update handler; a deployment is an immutable record', () => {
+        expect(
+            (controller as Partial<Record<'update', unknown>>).update,
+        ).toBeUndefined();
     });
 
     describe('delete', () => {

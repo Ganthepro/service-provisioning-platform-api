@@ -61,7 +61,6 @@ describe('MicroservicesController', () => {
                 name: mockMicroservice.name,
                 createdBy: createdBy.toString(),
                 template: template.toString(),
-                sourceRepoUrl: mockMicroservice.sourceRepoUrl,
             };
             serviceMock.create.mockResolvedValue(mockMicroservice);
 
@@ -129,8 +128,8 @@ describe('MicroservicesController', () => {
 
     describe('update', () => {
         it('updates by id with { new: true } and returns a MicroserviceResponseDto', async () => {
-            const dto: UpdateMicroserviceDto = { name: 'billing-api-v2' };
-            const updated = { ...mockMicroservice, name: 'billing-api-v2' };
+            const dto: UpdateMicroserviceDto = { sourceRepoUrl: 'https://github.com/example/billing-api-v2' };
+            const updated = { ...mockMicroservice, sourceRepoUrl: 'https://github.com/example/billing-api-v2' };
             serviceMock.update.mockResolvedValue(updated);
 
             const result = await controller.update(mockMicroservice.id, dto);
@@ -141,7 +140,7 @@ describe('MicroservicesController', () => {
                 { new: true },
             );
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
-            expect(result.name).toBe('billing-api-v2');
+            expect(result.sourceRepoUrl).toBe('https://github.com/example/billing-api-v2');
         });
     });
 

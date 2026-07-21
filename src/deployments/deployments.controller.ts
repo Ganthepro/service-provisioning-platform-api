@@ -1,6 +1,6 @@
-import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
+import { Injectable, Controller, Get, Post, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
 import { ApiParam, ApiResponse } from "@nestjs/swagger";
-import { CreateDeploymentDto, DeploymentQueryDto, DeploymentResponseDto, PaginatedDeploymentResponseDto, UpdateDeploymentDto } from "./dtos";
+import { CreateDeploymentDto, DeploymentQueryDto, DeploymentResponseDto, PaginatedDeploymentResponseDto } from "./dtos";
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
 import { DeploymentsService } from "./deployments.service";
 import { ObjectId } from "src/shared/decorators/object-id.decorator";
@@ -87,36 +87,6 @@ export class DeploymentsController {
         @ObjectId("id") id: string,
     ): Promise<DeploymentResponseDto> {
         const deployment = await this.deploymentsService.findOne({ _id: id });
-        return new DeploymentResponseDto(deployment);
-    }
-
-    @Patch(":id")
-    @ApiResponse({
-        status: HttpStatus.OK,
-        description: 'Update deployment successfully',
-        type: DeploymentResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.NOT_FOUND,
-        description: 'Deployment not found',
-        type: ErrorResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.INTERNAL_SERVER_ERROR,
-        description: 'Internal server error',
-        type: ErrorResponseDto,
-    })
-    @ApiParam(ID_PARAM)
-    @HttpCode(HttpStatus.OK)
-    async update(
-        @ObjectId("id") id: string,
-        @Body() updateDeploymentDto: UpdateDeploymentDto,
-    ): Promise<DeploymentResponseDto> {
-        const deployment = await this.deploymentsService.update(
-            { _id: id },
-            updateDeploymentDto,
-            { new: true },
-        );
         return new DeploymentResponseDto(deployment);
     }
 

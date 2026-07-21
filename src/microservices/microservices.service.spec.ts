@@ -81,7 +81,6 @@ describe('MicroservicesService', () => {
             name: mockMicroservice.name,
             createdBy: createdBy.toString(),
             template: template.toString(),
-            sourceRepoUrl: mockMicroservice.sourceRepoUrl,
         };
 
         it('creates and returns the microservice', async () => {

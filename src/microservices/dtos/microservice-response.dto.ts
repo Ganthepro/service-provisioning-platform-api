@@ -38,12 +38,12 @@ export class MicroserviceResponseDto {
     })
     template!: string;
 
-    @ApiProperty({
+    @ApiPropertyOptional({
         description: "The source repository URL of the microservice",
         example: "https://github.com/example/billing-api",
         type: String
     })
-    sourceRepoUrl!: string;
+    sourceRepoUrl?: string;
 
     constructor(microservice: Pick<MicroserviceDocument, 'id' | keyof Microservice>) {
         this._id = microservice.id;
@@ -53,7 +53,7 @@ export class MicroserviceResponseDto {
             ? String(microservice.lastDeploy)
             : undefined;
         this.template = String(microservice.template);
-        this.sourceRepoUrl = microservice.sourceRepoUrl;
+        this.sourceRepoUrl = microservice.sourceRepoUrl ? microservice.sourceRepoUrl : undefined;
     }
 }
 

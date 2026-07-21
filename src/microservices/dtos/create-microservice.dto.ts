@@ -25,12 +25,4 @@ export class CreateMicroserviceDto {
         example: "507f1f77bcf86cd799439012"
     })
     template!: string;
-
-    @IsNotEmpty()
-    @IsUrl()
-    @ApiProperty({
-        description: "The source repository URL of the microservice",
-        example: "https://github.com/example/billing-api"
-    })
-    sourceRepoUrl!: string;
 }

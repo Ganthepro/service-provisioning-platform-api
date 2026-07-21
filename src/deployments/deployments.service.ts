@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { Deployment, DeploymentDocument } from "./deployments.schema";
 import { InjectModel } from "@nestjs/mongoose";
-import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
+import { Model, Error, FilterQuery } from "mongoose";
 import { CreateDeploymentDto, DeploymentQueryDto, PaginatedDeploymentResponseDto } from "./dtos";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
 
@@ -58,28 +58,6 @@ export class DeploymentsService {
                 query.page,
             );
         } catch (error) {
-            throw new InternalServerErrorException(String(error));
-        }
-    }
-
-    async update(
-        filter: FilterQuery<DeploymentDocument>,
-        update: UpdateQuery<DeploymentDocument>,
-        options: QueryOptions<DeploymentDocument>,
-    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
-        try {
-            return await this.deploymentModel.findOneAndUpdate(
-                filter,
-                update,
-                options,
-            ).orFail();
-        } catch (error) {
-            if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Deployment not found');
-            }
-            if (error instanceof Error.ValidationError) {
-                throw new BadRequestException(error.message);
-            }
             throw new InternalServerErrorException(String(error));
         }
     }

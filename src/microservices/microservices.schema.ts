@@ -32,8 +32,8 @@ export class Microservice {
     @Prop({ type: SchemaTypes.ObjectId, ref: Templates.name, required: true })
     template!: Types.ObjectId;
 
-    @Prop({ required: true, name: 'source_repo_url' })
-    sourceRepoUrl!: string;
+    @Prop({ required: false, name: 'source_repo_url' })
+    sourceRepoUrl?: string;
 
     @Prop({
         name: 'created_at',

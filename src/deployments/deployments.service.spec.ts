@@ -56,7 +56,6 @@ describe('DeploymentsService', () => {
         create: jest.fn(),
         findOne: jest.fn(),
         find: jest.fn(),
-        findOneAndUpdate: jest.fn(),
         findOneAndDelete: jest.fn(),
     };
 
@@ -213,55 +212,10 @@ describe('DeploymentsService', () => {
         });
     });
 
-    describe('update', () => {
-        const update = { status: Status.Failure };
-        const options = { new: true };
-
-        it('updates and returns the deployment', async () => {
-            const updated = { ...mockDeployment, status: Status.Failure };
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockResolvedValue(updated),
-            });
-
-            await expect(
-                service.update({ _id: mockDeployment.id }, update, options),
-            ).resolves.toEqual(updated);
-            expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-                { _id: mockDeployment.id },
-                update,
-                options,
-            );
-        });
-
-        it('throws NotFoundException when no document matches', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(documentNotFound()),
-            });
-
-            await expect(
-                service.update({ _id: mockDeployment.id }, update, options),
-            ).rejects.toBeInstanceOf(NotFoundException);
-        });
-
-        it('throws BadRequestException on a validation error', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new MongooseError.ValidationError()),
-            });
-
-            await expect(
-                service.update({ _id: mockDeployment.id }, update, options),
-            ).rejects.toBeInstanceOf(BadRequestException);
-        });
-
-        it('throws InternalServerErrorException on an unexpected error', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new Error('boom')),
-            });
-
-            await expect(
-                service.update({ _id: mockDeployment.id }, update, options),
-            ).rejects.toBeInstanceOf(InternalServerErrorException);
-        });
+    it('exposes no update method; a deployment is an immutable record', () => {
+        expect(
+            (service as Partial<Record<'update', unknown>>).update,
+        ).toBeUndefined();
     });
 
     describe('delete', () => {
