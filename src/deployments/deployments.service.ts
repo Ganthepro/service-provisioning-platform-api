@@ -16,7 +16,10 @@ export class DeploymentsService {
         createDeploymentDto: CreateDeploymentDto,
     ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
         try {
-            return await this.deploymentModel.create(createDeploymentDto);
+            const deployment = await this.deploymentModel.create(createDeploymentDto);
+            // `create` does not apply ref population, so populate explicitly to
+            // match the `service: Microservice` type on the schema class.
+            return await deployment.populate('service');
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);
@@ -64,9 +67,9 @@ export class DeploymentsService {
 
     async delete(
         filter: FilterQuery<DeploymentDocument>,
-    ): Promise<void> {
+    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
         try {
-            await this.deploymentModel.findOneAndDelete(filter).orFail();
+            return await this.deploymentModel.findOneAndDelete(filter).orFail();
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
                 throw new NotFoundException('Deployment not found');

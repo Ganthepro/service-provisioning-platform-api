@@ -88,11 +88,13 @@ describe('DeploymentsService', () => {
             digest: mockDeployment.digest,
         };
 
-        it('creates and returns the deployment', async () => {
-            modelMock.create.mockResolvedValue(mockDeployment);
+        it('creates, populates the service, and returns the deployment', async () => {
+            const populate = jest.fn().mockResolvedValue(mockDeployment);
+            modelMock.create.mockResolvedValue({ ...mockDeployment, populate });
 
             await expect(service.create(dto)).resolves.toEqual(mockDeployment);
             expect(modelMock.create).toHaveBeenCalledWith(dto);
+            expect(populate).toHaveBeenCalledWith('service');
         });
 
         it('throws BadRequestException on a validation error', async () => {
@@ -219,12 +221,14 @@ describe('DeploymentsService', () => {
     });
 
     describe('delete', () => {
-        it('deletes the matching deployment', async () => {
+        it('deletes and returns the matching deployment', async () => {
             modelMock.findOneAndDelete.mockReturnValue({
                 orFail: jest.fn().mockResolvedValue(mockDeployment),
             });
 
-            await expect(service.delete({ _id: mockDeployment.id })).resolves.toBeUndefined();
+            await expect(service.delete({ _id: mockDeployment.id })).resolves.toEqual(
+                mockDeployment,
+            );
             expect(modelMock.findOneAndDelete).toHaveBeenCalledWith({
                 _id: mockDeployment.id,
             });

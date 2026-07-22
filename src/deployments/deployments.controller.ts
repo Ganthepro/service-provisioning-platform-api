@@ -4,6 +4,7 @@ import { CreateDeploymentDto, DeploymentQueryDto, DeploymentResponseDto, Paginat
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
 import { DeploymentsService } from "./deployments.service";
 import { ObjectId } from "src/shared/decorators/object-id.decorator";
+import { JenkinsService } from "src/jenkins/jenkins.service";
 
 const ID_PARAM = {
     name: "id",
@@ -16,6 +17,7 @@ const ID_PARAM = {
 export class DeploymentsController {
     constructor(
         private readonly deploymentsService: DeploymentsService,
+        private readonly jenkinsService: JenkinsService,
     ) { }
 
     @Post()
@@ -39,6 +41,16 @@ export class DeploymentsController {
         @Body() createDeploymentDto: CreateDeploymentDto,
     ): Promise<DeploymentResponseDto> {
         const deployment = await this.deploymentsService.create(createDeploymentDto);
+        try {
+            const jobName = `${deployment.targetEnv}/${deployment.service.name}-cd`;
+            await this.jenkinsService.triggerJob(jobName, {
+                packageVersion: deployment.version,
+                packageDigest: deployment.digest,
+            });
+        } catch (error) {
+            await this.deploymentsService.delete({ _id: deployment.id });
+            throw error;
+        }
         return new DeploymentResponseDto(deployment);
     }
 

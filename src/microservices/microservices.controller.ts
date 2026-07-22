@@ -45,8 +45,8 @@ export class MicroservicesController {
         );
         try {
             await this.jenkinsService.triggerJob('initial-ms', {
-                ServiceName: microservice.name,
-                Template: microservice.template.name,
+                serviceName: microservice.name,
+                template: microservice.template.name,
             });
         } catch (error) {
             await this.microservicesService.delete({ _id: microservice.id });
@@ -124,8 +124,8 @@ export class MicroservicesController {
         @ObjectId("id") id: string,
     ): Promise<void> {
         const microservice = await this.microservicesService.delete({ _id: id });
-        await this.jenkinsService.triggerJob('delete-ms', {
-            ServiceName: microservice.name,
+        await this.jenkinsService.triggerJob('destroy-ms', {
+            serviceName: microservice.name,
         });
     }
 }

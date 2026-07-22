@@ -10,7 +10,7 @@ export type MicroserviceDocument = HydratedDocument<Microservice>;
     versionKey: false,
 })
 export class Microservice {
-    @Prop({ required: true })
+    @Prop({ required: true, unique: true })
     name!: string;
 
     @Prop({

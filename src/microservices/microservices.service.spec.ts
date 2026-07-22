@@ -208,14 +208,14 @@ describe('MicroservicesService', () => {
     });
 
     describe('delete', () => {
-        it('deletes the matching microservice', async () => {
+        it('deletes and returns the matching microservice', async () => {
             modelMock.findOneAndDelete.mockReturnValue({
                 orFail: jest.fn().mockResolvedValue(mockMicroservice),
             });
 
             await expect(
                 service.delete({ _id: mockMicroservice.id }),
-            ).resolves.toBeUndefined();
+            ).resolves.toEqual(mockMicroservice);
             expect(modelMock.findOneAndDelete).toHaveBeenCalledWith({
                 _id: mockMicroservice.id,
             });

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 import { DeploymentsController } from './deployments.controller';
 import { DeploymentsService } from './deployments.service';
+import { JenkinsService } from 'src/jenkins/jenkins.service';
 import { Environment } from 'src/shared/enum/environment.enum';
 import { Status } from 'src/shared/enum/status.enum';
 import {
@@ -12,7 +13,23 @@ import {
 } from './dtos';
 
 const deployedBy = new Types.ObjectId('507f1f77bcf86cd799439011');
-const microservice = new Types.ObjectId('507f1f77bcf86cd799439014');
+const microserviceId = new Types.ObjectId('507f1f77bcf86cd799439014');
+
+// `service` is populated by the deployments service's create path.
+const microservice = {
+    _id: microserviceId,
+    id: microserviceId.toString(),
+    name: 'billing-api',
+    createdBy: deployedBy,
+    template: {
+        name: 'nestjs-starter',
+        repositoryUrl: 'https://github.com/example/nestjs-starter',
+        createdAt: new Date('2026-07-21T00:00:00.000Z'),
+        updatedAt: new Date('2026-07-21T00:00:00.000Z'),
+    },
+    createdAt: new Date('2026-07-21T00:00:00.000Z'),
+    updatedAt: new Date('2026-07-21T00:00:00.000Z'),
+};
 
 const mockDeployment = {
     id: '507f1f77bcf86cd799439013',
@@ -36,6 +53,10 @@ describe('DeploymentsController', () => {
         delete: jest.fn(),
     };
 
+    const jenkinsServiceMock = {
+        triggerJob: jest.fn(),
+    };
+
     beforeEach(async () => {
         jest.clearAllMocks();
 
@@ -45,6 +66,10 @@ describe('DeploymentsController', () => {
                 {
                     provide: DeploymentsService,
                     useValue: serviceMock,
+                },
+                {
+                    provide: JenkinsService,
+                    useValue: jenkinsServiceMock,
                 },
             ],
         }).compile();
@@ -61,7 +86,7 @@ describe('DeploymentsController', () => {
             const dto: CreateDeploymentDto = {
                 targetEnv: Environment.Development,
                 deployedBy: deployedBy.toString(),
-                service: microservice.toString(),
+                service: microserviceId.toString(),
                 version: mockDeployment.version,
                 digest: mockDeployment.digest,
             };
@@ -70,16 +95,34 @@ describe('DeploymentsController', () => {
             const result = await controller.create(dto);
 
             expect(serviceMock.create).toHaveBeenCalledWith(dto);
+            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith(
+                `${Environment.Development}/${microservice.name}-cd`,
+                {
+                    packageVersion: mockDeployment.version,
+                    packageDigest: mockDeployment.digest,
+                },
+            );
             expect(result).toBeInstanceOf(DeploymentResponseDto);
             expect(result).toMatchObject({
                 _id: mockDeployment.id,
                 targetEnv: Environment.Development,
                 deployedBy: deployedBy.toString(),
-                service: microservice.toString(),
+                service: microserviceId.toString(),
                 version: mockDeployment.version,
                 digest: mockDeployment.digest,
                 status: Status.Deployed,
             });
+        });
+
+        it('deletes the deployment and rethrows when the Jenkins trigger fails', async () => {
+            const error = new Error('jenkins down');
+            serviceMock.create.mockResolvedValue(mockDeployment);
+            jenkinsServiceMock.triggerJob.mockRejectedValueOnce(error);
+
+            await expect(
+                controller.create({} as CreateDeploymentDto),
+            ).rejects.toBe(error);
+            expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockDeployment.id });
         });
 
         it('serialises ObjectId references as strings', async () => {

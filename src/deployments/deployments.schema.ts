@@ -28,7 +28,7 @@ export class Deployment {
         ref: Microservice.name,
         required: true,
     })
-    service!: Types.ObjectId;
+    service!: Microservice;
 
     @Prop({ required: true })
     version!: string;

@@ -1,5 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { Types } from "mongoose";
 import { Deployment, DeploymentDocument } from "../deployments.schema";
+import { MicroserviceDocument } from "src/microservices/microservices.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
 import { Environment } from "src/shared/enum/environment.enum";
 import { Status } from "src/shared/enum/status.enum";
@@ -58,7 +60,9 @@ export class DeploymentResponseDto {
         this._id = deployment.id;
         this.targetEnv = deployment.targetEnv;
         this.deployedBy = String(deployment.deployedBy);
-        this.service = String(deployment.service);
+        this.service = deployment.service instanceof Types.ObjectId
+            ? deployment.service.toString()
+            : String((deployment.service as unknown as MicroserviceDocument)._id);
         this.version = deployment.version;
         this.digest = deployment.digest;
         this.status = deployment.status;

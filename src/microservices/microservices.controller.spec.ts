@@ -148,12 +148,15 @@ describe('MicroservicesController', () => {
     });
 
     describe('delete', () => {
-        it('deletes by id and returns nothing', async () => {
-            serviceMock.delete.mockResolvedValue(undefined);
+        it('deletes by id, triggers the delete job, and returns nothing', async () => {
+            serviceMock.delete.mockResolvedValue(mockMicroservice);
 
             const result = await controller.delete(mockMicroservice.id);
 
             expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockMicroservice.id });
+            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('delete-ms', {
+                ServiceName: mockMicroservice.name,
+            });
             expect(result).toBeUndefined();
         });
     });
