@@ -3,6 +3,7 @@ import { MongooseModule } from "@nestjs/mongoose";
 import { Microservice, MicroserviceSchemaFactory } from "./microservices.schema";
 import { MicroservicesController } from "./microservices.controller";
 import { MicroservicesService } from "./microservices.service";
+import { JenkinsModule } from "src/jenkins/jenkins.module";
 
 @Module({
     imports: [
@@ -12,6 +13,7 @@ import { MicroservicesService } from "./microservices.service";
                 useFactory: MicroserviceSchemaFactory,
             },
         ]),
+        JenkinsModule
     ],
     controllers: [MicroservicesController],
     providers: [MicroservicesService],

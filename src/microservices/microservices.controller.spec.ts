@@ -2,17 +2,27 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 import { MicroservicesController } from './microservices.controller';
 import { MicroservicesService } from './microservices.service';
+import { JenkinsService } from 'src/jenkins/jenkins.service';
 import {
     CreateMicroserviceDto,
     MicroserviceQueryDto,
     MicroserviceResponseDto,
     PaginatedMicroserviceResponseDto,
-    UpdateMicroserviceDto,
 } from './dtos';
 
 const createdBy = new Types.ObjectId('507f1f77bcf86cd799439011');
-const template = new Types.ObjectId('507f1f77bcf86cd799439012');
+const templateId = new Types.ObjectId('507f1f77bcf86cd799439012');
 const lastDeploy = new Types.ObjectId('507f1f77bcf86cd799439013');
+
+// `template` is populated by the service's create/find paths.
+const template = {
+    _id: templateId,
+    id: templateId.toString(),
+    name: 'nestjs-starter',
+    repositoryUrl: 'https://github.com/example/nestjs-starter',
+    createdAt: new Date('2026-07-21T00:00:00.000Z'),
+    updatedAt: new Date('2026-07-21T00:00:00.000Z'),
+};
 
 const mockMicroservice = {
     id: '507f1f77bcf86cd799439014',
@@ -31,8 +41,11 @@ describe('MicroservicesController', () => {
         create: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
-        update: jest.fn(),
         delete: jest.fn(),
+    };
+
+    const jenkinsServiceMock = {
+        triggerJob: jest.fn(),
     };
 
     beforeEach(async () => {
@@ -44,6 +57,10 @@ describe('MicroservicesController', () => {
                 {
                     provide: MicroservicesService,
                     useValue: serviceMock,
+                },
+                {
+                    provide: JenkinsService,
+                    useValue: jenkinsServiceMock,
                 },
             ],
         }).compile();
@@ -60,19 +77,23 @@ describe('MicroservicesController', () => {
             const dto: CreateMicroserviceDto = {
                 name: mockMicroservice.name,
                 createdBy: createdBy.toString(),
-                template: template.toString(),
+                template: templateId.toString(),
             };
             serviceMock.create.mockResolvedValue(mockMicroservice);
 
             const result = await controller.create(dto);
 
             expect(serviceMock.create).toHaveBeenCalledWith(dto);
+            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('initial-ms', {
+                ServiceName: mockMicroservice.name,
+                Template: template.name,
+            });
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result).toMatchObject({
                 _id: mockMicroservice.id,
                 name: mockMicroservice.name,
                 createdBy: createdBy.toString(),
-                template: template.toString(),
+                template: templateId.toString(),
                 sourceRepoUrl: mockMicroservice.sourceRepoUrl,
             });
         });
@@ -123,24 +144,6 @@ describe('MicroservicesController', () => {
             expect(serviceMock.findOne).toHaveBeenCalledWith({ _id: mockMicroservice.id });
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result._id).toBe(mockMicroservice.id);
-        });
-    });
-
-    describe('update', () => {
-        it('updates by id with { new: true } and returns a MicroserviceResponseDto', async () => {
-            const dto: UpdateMicroserviceDto = { sourceRepoUrl: 'https://github.com/example/billing-api-v2' };
-            const updated = { ...mockMicroservice, sourceRepoUrl: 'https://github.com/example/billing-api-v2' };
-            serviceMock.update.mockResolvedValue(updated);
-
-            const result = await controller.update(mockMicroservice.id, dto);
-
-            expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockMicroservice.id },
-                dto,
-                { new: true },
-            );
-            expect(result).toBeInstanceOf(MicroserviceResponseDto);
-            expect(result.sourceRepoUrl).toBe('https://github.com/example/billing-api-v2');
         });
     });
 

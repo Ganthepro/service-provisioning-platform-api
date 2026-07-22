@@ -16,4 +16,7 @@ export const dotenvConfig = Joi.object({
     PROMETHEUS_PORT: Joi.number().port().default(9000),
     CORS_ALLOW_ORIGIN: Joi.string().required(),
     MONGO_URI: Joi.string().required(),
+    JENKINS_URL: Joi.string().required(),
+    JENKINS_USER: Joi.string().required(),
+    JENKINS_TOKEN: Joi.string().required(),
 });

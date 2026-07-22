@@ -21,7 +21,6 @@ export class Microservice {
     })
     createdBy!: Types.ObjectId;
 
-    // Set by the deployments flow, so absent until the service deploys once.
     @Prop({
         type: SchemaTypes.ObjectId,
         ref: 'Deployment',
@@ -30,7 +29,7 @@ export class Microservice {
     lastDeploy?: Types.ObjectId;
 
     @Prop({ type: SchemaTypes.ObjectId, ref: Templates.name, required: true })
-    template!: Types.ObjectId;
+    template!: Templates;
 
     @Prop({ required: false, name: 'source_repo_url' })
     sourceRepoUrl?: string;

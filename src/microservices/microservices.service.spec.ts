@@ -52,7 +52,6 @@ describe('MicroservicesService', () => {
         create: jest.fn(),
         findOne: jest.fn(),
         find: jest.fn(),
-        findOneAndUpdate: jest.fn(),
         findOneAndDelete: jest.fn(),
     };
 
@@ -83,11 +82,13 @@ describe('MicroservicesService', () => {
             template: template.toString(),
         };
 
-        it('creates and returns the microservice', async () => {
-            modelMock.create.mockResolvedValue(mockMicroservice);
+        it('creates, populates the template, and returns the microservice', async () => {
+            const populate = jest.fn().mockResolvedValue(mockMicroservice);
+            modelMock.create.mockResolvedValue({ ...mockMicroservice, populate });
 
             await expect(service.create(dto)).resolves.toEqual(mockMicroservice);
             expect(modelMock.create).toHaveBeenCalledWith(dto);
+            expect(populate).toHaveBeenCalledWith('template');
         });
 
         it('throws BadRequestException on a validation error', async () => {
@@ -203,57 +204,6 @@ describe('MicroservicesService', () => {
             await expect(service.findPaginated(query)).rejects.toBeInstanceOf(
                 InternalServerErrorException,
             );
-        });
-    });
-
-    describe('update', () => {
-        const update = { name: 'billing-api-v2' };
-        const options = { new: true };
-
-        it('updates and returns the microservice', async () => {
-            const updated = { ...mockMicroservice, name: 'billing-api-v2' };
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockResolvedValue(updated),
-            });
-
-            await expect(
-                service.update({ _id: mockMicroservice.id }, update, options),
-            ).resolves.toEqual(updated);
-            expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
-                { _id: mockMicroservice.id },
-                update,
-                options,
-            );
-        });
-
-        it('throws NotFoundException when no document matches', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(documentNotFound()),
-            });
-
-            await expect(
-                service.update({ _id: mockMicroservice.id }, update, options),
-            ).rejects.toBeInstanceOf(NotFoundException);
-        });
-
-        it('throws BadRequestException on a validation error', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new MongooseError.ValidationError()),
-            });
-
-            await expect(
-                service.update({ _id: mockMicroservice.id }, update, options),
-            ).rejects.toBeInstanceOf(BadRequestException);
-        });
-
-        it('throws InternalServerErrorException on an unexpected error', async () => {
-            modelMock.findOneAndUpdate.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new Error('boom')),
-            });
-
-            await expect(
-                service.update({ _id: mockMicroservice.id }, update, options),
-            ).rejects.toBeInstanceOf(InternalServerErrorException);
         });
     });
 

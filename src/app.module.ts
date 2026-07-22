@@ -22,6 +22,7 @@ import { UsersModule } from './users/users.module';
 import { TemplatesModule } from './templates/templates.module';
 import { MicroservicesModule } from './microservices/microservices.module';
 import { DeploymentsModule } from './deployments/deployments.module';
+import { JenkinsModule } from './jenkins/jenkins.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { DeploymentsModule } from './deployments/deployments.module';
         abortEarly: true,
       },
     }),
+    JenkinsModule,
     OpenTelemetryModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

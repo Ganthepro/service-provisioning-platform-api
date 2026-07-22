@@ -1,9 +1,10 @@
-import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
+import { Injectable, Controller, Get, Post, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
 import { ApiParam, ApiResponse } from "@nestjs/swagger";
-import { CreateMicroserviceDto, MicroserviceQueryDto, MicroserviceResponseDto, PaginatedMicroserviceResponseDto, UpdateMicroserviceDto } from "./dtos";
+import { CreateMicroserviceDto, MicroserviceQueryDto, MicroserviceResponseDto, PaginatedMicroserviceResponseDto } from "./dtos";
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
 import { MicroservicesService } from "./microservices.service";
 import { ObjectId } from "src/shared/decorators/object-id.decorator";
+import { JenkinsService } from "src/jenkins/jenkins.service";
 
 const ID_PARAM = {
     name: "id",
@@ -16,6 +17,7 @@ const ID_PARAM = {
 export class MicroservicesController {
     constructor(
         private readonly microservicesService: MicroservicesService,
+        private readonly jenkinsService: JenkinsService,
     ) { }
 
     @Post()
@@ -41,6 +43,15 @@ export class MicroservicesController {
         const microservice = await this.microservicesService.create(
             createMicroserviceDto,
         );
+        try {
+            await this.jenkinsService.triggerJob('initial-ms', {
+                ServiceName: microservice.name,
+                Template: microservice.template.name,
+            });
+        } catch (error) {
+            await this.microservicesService.delete({ _id: microservice.id });
+            throw error;
+        }
         return new MicroserviceResponseDto(microservice);
     }
 
@@ -92,36 +103,6 @@ export class MicroservicesController {
         return new MicroserviceResponseDto(microservice);
     }
 
-    @Patch(":id")
-    @ApiResponse({
-        status: HttpStatus.OK,
-        description: 'Update microservice successfully',
-        type: MicroserviceResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.NOT_FOUND,
-        description: 'Microservice not found',
-        type: ErrorResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.INTERNAL_SERVER_ERROR,
-        description: 'Internal server error',
-        type: ErrorResponseDto,
-    })
-    @ApiParam(ID_PARAM)
-    @HttpCode(HttpStatus.OK)
-    async update(
-        @ObjectId("id") id: string,
-        @Body() updateMicroserviceDto: UpdateMicroserviceDto,
-    ): Promise<MicroserviceResponseDto> {
-        const microservice = await this.microservicesService.update(
-            { _id: id },
-            updateMicroserviceDto,
-            { new: true },
-        );
-        return new MicroserviceResponseDto(microservice);
-    }
-
     @Delete(":id")
     @ApiResponse({
         status: HttpStatus.NO_CONTENT,
@@ -142,6 +123,9 @@ export class MicroservicesController {
     async delete(
         @ObjectId("id") id: string,
     ): Promise<void> {
-        await this.microservicesService.delete({ _id: id });
+        const microservice = await this.microservicesService.delete({ _id: id });
+        await this.jenkinsService.triggerJob('delete-ms', {
+            ServiceName: microservice.name,
+        });
     }
 }

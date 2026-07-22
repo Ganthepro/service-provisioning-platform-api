@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Types } from "mongoose";
 import { Microservice, MicroserviceDocument } from "../microservices.schema";
+import { TemplatesDocument } from "src/templates/templates.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
 
 export class MicroserviceResponseDto {
@@ -52,7 +54,10 @@ export class MicroserviceResponseDto {
         this.lastDeploy = microservice.lastDeploy
             ? String(microservice.lastDeploy)
             : undefined;
-        this.template = String(microservice.template);
+        // `template` is populated on create but a raw ObjectId on find paths.
+        this.template = microservice.template instanceof Types.ObjectId
+            ? microservice.template.toString()
+            : String((microservice.template as unknown as TemplatesDocument)._id);
         this.sourceRepoUrl = microservice.sourceRepoUrl ? microservice.sourceRepoUrl : undefined;
     }
 }
