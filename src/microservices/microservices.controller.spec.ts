@@ -85,8 +85,8 @@ describe('MicroservicesController', () => {
 
             expect(serviceMock.create).toHaveBeenCalledWith(dto);
             expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('initial-ms', {
-                ServiceName: mockMicroservice.name,
-                Template: template.name,
+                serviceName: mockMicroservice.name,
+                template: template.name,
             });
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result).toMatchObject({
@@ -154,8 +154,8 @@ describe('MicroservicesController', () => {
             const result = await controller.delete(mockMicroservice.id);
 
             expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockMicroservice.id });
-            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('delete-ms', {
-                ServiceName: mockMicroservice.name,
+            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('destroy-ms', {
+                serviceName: mockMicroservice.name,
             });
             expect(result).toBeUndefined();
         });

@@ -15,7 +15,7 @@ export class TriggerJobDto {
     @ApiPropertyOptional({
         description: "The build parameters to pass to the Jenkins job",
         example: {
-            ServiceName: "my-service",
+            serviceName: "my-service",
             Template: "nestjs",
         },
     })
