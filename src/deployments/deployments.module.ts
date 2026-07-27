@@ -4,6 +4,7 @@ import { Deployment, DeploymentSchemaFactory } from "./deployments.schema";
 import { DeploymentsController } from "./deployments.controller";
 import { DeploymentsService } from "./deployments.service";
 import { JenkinsModule } from "src/jenkins/jenkins.module";
+import { MicroservicesModule } from "src/microservices/microservices.module";
 
 @Module({
     imports: [
@@ -13,7 +14,8 @@ import { JenkinsModule } from "src/jenkins/jenkins.module";
                 useFactory: DeploymentSchemaFactory,
             },
         ]),
-        JenkinsModule
+        JenkinsModule,
+        MicroservicesModule,
     ],
     controllers: [DeploymentsController],
     providers: [DeploymentsService],

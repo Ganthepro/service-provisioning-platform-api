@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { Deployment, DeploymentDocument } from "./deployments.schema";
 import { InjectModel } from "@nestjs/mongoose";
-import { Model, Error, FilterQuery } from "mongoose";
+import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
 import { CreateDeploymentDto, DeploymentQueryDto, PaginatedDeploymentResponseDto } from "./dtos";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
 
@@ -17,8 +17,6 @@ export class DeploymentsService {
     ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
         try {
             const deployment = await this.deploymentModel.create(createDeploymentDto);
-            // `create` does not apply ref population, so populate explicitly to
-            // match the `service: Microservice` type on the schema class.
             return await deployment.populate('service');
         } catch (error) {
             if (error instanceof Error.ValidationError) {
@@ -28,11 +26,32 @@ export class DeploymentsService {
         }
     }
 
+    async update(
+        filter: FilterQuery<DeploymentDocument>,
+        update: UpdateQuery<DeploymentDocument>,
+        options: QueryOptions<DeploymentDocument> = { new: true },
+    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
+        try {
+            // Populate so callers can read `service.name`; the raw ref is just an ObjectId.
+            const updatedDeployment = await this.deploymentModel.findOneAndUpdate(
+                filter,
+                update,
+                options,
+            ).populate('service').orFail();
+            return updatedDeployment;
+        } catch (error) {
+            if (error instanceof Error.DocumentNotFoundError) {
+                throw new NotFoundException('Deployment not found');
+            }
+            throw new InternalServerErrorException(String(error));
+        }
+    }
+
     async findOne(
         filter: FilterQuery<DeploymentDocument>,
     ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
         try {
-            return await this.deploymentModel.findOne(filter).orFail();
+            return await this.deploymentModel.findOne(filter).populate('service').orFail();
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
                 throw new NotFoundException('Deployment not found');
@@ -51,7 +70,8 @@ export class DeploymentsService {
             )
                 .filter()
                 .pagination()
-                .sorting();
+                .sorting()
+                .populate({ path: 'service' });
             const deployments = await features.mongooseQuery;
             const total = await features.total;
             return new PaginatedDeploymentResponseDto(

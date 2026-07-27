@@ -40,10 +40,18 @@ const createFindQueryMock = (documents: unknown[], total: number) => {
     query.skip = jest.fn().mockReturnValue(query);
     query.limit = jest.fn().mockReturnValue(query);
     query.sort = jest.fn().mockReturnValue(query);
+    query.populate = jest.fn().mockReturnValue(query);
     query.clone = jest.fn().mockReturnValue(query);
     query.countDocuments = jest.fn().mockResolvedValue(total);
     query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(documents).then(resolve, reject);
+    return query;
+};
+
+// `findOne` chains through `.populate('service')` before `.orFail()`.
+const createPopulatedQueryMock = (orFail: jest.Mock) => {
+    const query: Record<string, unknown> = { orFail };
+    query.populate = jest.fn().mockReturnValue(query);
     return query;
 };
 
@@ -114,9 +122,9 @@ describe('DeploymentsService', () => {
 
     describe('findOne', () => {
         it('returns the matching deployment', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockResolvedValue(mockDeployment),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockResolvedValue(mockDeployment)),
+            );
 
             await expect(service.findOne({ _id: mockDeployment.id })).resolves.toEqual(
                 mockDeployment,
@@ -125,9 +133,9 @@ describe('DeploymentsService', () => {
         });
 
         it('throws NotFoundException when no document matches', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(documentNotFound()),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(documentNotFound())),
+            );
 
             await expect(service.findOne({ _id: mockDeployment.id })).rejects.toBeInstanceOf(
                 NotFoundException,
@@ -135,9 +143,9 @@ describe('DeploymentsService', () => {
         });
 
         it('throws InternalServerErrorException on an unexpected error', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new Error('boom')),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(new Error('boom'))),
+            );
 
             await expect(service.findOne({ _id: mockDeployment.id })).rejects.toBeInstanceOf(
                 InternalServerErrorException,
@@ -212,12 +220,6 @@ describe('DeploymentsService', () => {
                 InternalServerErrorException,
             );
         });
-    });
-
-    it('exposes no update method; a deployment is an immutable record', () => {
-        expect(
-            (service as Partial<Record<'update', unknown>>).update,
-        ).toBeUndefined();
     });
 
     describe('delete', () => {

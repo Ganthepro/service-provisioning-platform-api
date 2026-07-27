@@ -40,7 +40,7 @@ export class Deployment {
         type: String,
         required: true,
         enum: Status,
-        default: Status.Initializing,
+        default: Status.Pending,
     })
     status!: Status;
 
@@ -54,6 +54,13 @@ export class Deployment {
         name: 'updated_at',
     })
     updatedAt!: Date;
+
+    @Prop({
+        name: 'build_number',
+        type: Number,
+        required: false,
+    })
+    buildNumber?: number;
 }
 
 export const DeploymentSchema = SchemaFactory.createForClass(Deployment);

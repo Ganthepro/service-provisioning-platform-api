@@ -42,4 +42,20 @@ export class DeploymentQueryDto extends PaginationQueryDto {
     @IsOptional()
     @IsMongoId()
     deployedBy?: string;
+
+    @ApiPropertyOptional({
+        description: 'Version of the microservice being deployed',
+        type: String,
+        example: '1.0.0',
+    })
+    @IsOptional()
+    version?: string;
+
+    @ApiPropertyOptional({
+        description: 'Build number of the deployment',
+        type: Number,
+        example: 42,
+    })
+    @IsOptional()
+    buildNumber?: number;
 }

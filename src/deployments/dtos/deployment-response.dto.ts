@@ -1,10 +1,14 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Types } from "mongoose";
 import { Deployment, DeploymentDocument } from "../deployments.schema";
 import { MicroserviceDocument } from "src/microservices/microservices.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
 import { Environment } from "src/shared/enum/environment.enum";
 import { Status } from "src/shared/enum/status.enum";
+import { ConfigService } from "@nestjs/config";
+import { GLOBAL_CONFIG } from "src/shared/constants/global-config.constant";
+
+const configService = new ConfigService();
 
 export class DeploymentResponseDto {
     @ApiProperty({
@@ -56,6 +60,27 @@ export class DeploymentResponseDto {
     })
     status!: Status;
 
+    @ApiPropertyOptional({
+        description: "The build number of the deployment",
+        example: 42,
+        type: Number,
+    })
+    buildNumber?: number;
+
+    @ApiProperty({
+        description: "The timestamp when the deployment was created",
+        example: Date.now().toString(),
+        type: String
+    })
+    createdAt!: Date;
+
+    @ApiProperty({
+        description: "Job URL of the deployment",
+        example: "https://jenkins.example.com/job/dev/job/my-service-cd/42/",
+        type: String
+    })
+    jobUrl!: string;
+
     constructor(deployment: Pick<DeploymentDocument, 'id' | keyof Deployment>) {
         this._id = deployment.id;
         this.targetEnv = deployment.targetEnv;
@@ -66,6 +91,9 @@ export class DeploymentResponseDto {
         this.version = deployment.version;
         this.digest = deployment.digest;
         this.status = deployment.status;
+        this.buildNumber = deployment.buildNumber;
+        this.createdAt = deployment.createdAt;
+        this.jobUrl = `${configService.get(GLOBAL_CONFIG.JENKINS_URL)}/job/${deployment.targetEnv}/job/${(deployment.service as unknown as MicroserviceDocument).name}-cd/${deployment.buildNumber}`;
     }
 }
 

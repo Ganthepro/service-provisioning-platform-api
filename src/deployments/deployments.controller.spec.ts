@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { DeploymentsController } from './deployments.controller';
 import { DeploymentsService } from './deployments.service';
 import { JenkinsService } from 'src/jenkins/jenkins.service';
+import { MicroservicesService } from 'src/microservices/microservices.service';
 import { Environment } from 'src/shared/enum/environment.enum';
 import { Status } from 'src/shared/enum/status.enum';
 import {
@@ -10,6 +11,7 @@ import {
     DeploymentQueryDto,
     DeploymentResponseDto,
     PaginatedDeploymentResponseDto,
+    UpdateDeploymentStatusDto,
 } from './dtos';
 
 const deployedBy = new Types.ObjectId('507f1f77bcf86cd799439011');
@@ -48,6 +50,7 @@ describe('DeploymentsController', () => {
 
     const serviceMock = {
         create: jest.fn(),
+        update: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
         delete: jest.fn(),
@@ -57,8 +60,13 @@ describe('DeploymentsController', () => {
         triggerJob: jest.fn(),
     };
 
+    const microservicesServiceMock = {
+        findOne: jest.fn(),
+    };
+
     beforeEach(async () => {
         jest.clearAllMocks();
+        serviceMock.update.mockResolvedValue(mockDeployment);
 
         const module: TestingModule = await Test.createTestingModule({
             controllers: [DeploymentsController],
@@ -70,6 +78,10 @@ describe('DeploymentsController', () => {
                 {
                     provide: JenkinsService,
                     useValue: jenkinsServiceMock,
+                },
+                {
+                    provide: MicroservicesService,
+                    useValue: microservicesServiceMock,
                 },
             ],
         }).compile();
@@ -91,6 +103,8 @@ describe('DeploymentsController', () => {
                 digest: mockDeployment.digest,
             };
             serviceMock.create.mockResolvedValue(mockDeployment);
+            jenkinsServiceMock.triggerJob.mockResolvedValue(42);
+            serviceMock.update.mockResolvedValue({ ...mockDeployment, buildNumber: 42 });
 
             const result = await controller.create(dto);
 
@@ -102,6 +116,13 @@ describe('DeploymentsController', () => {
                     packageDigest: mockDeployment.digest,
                 },
             );
+            // `new: true` or the response would carry the pre-update document.
+            expect(serviceMock.update).toHaveBeenCalledWith(
+                { _id: mockDeployment.id },
+                { buildNumber: 42 },
+                { new: true },
+            );
+            expect(result.buildNumber).toBe(42);
             expect(result).toBeInstanceOf(DeploymentResponseDto);
             expect(result).toMatchObject({
                 _id: mockDeployment.id,
@@ -162,6 +183,63 @@ describe('DeploymentsController', () => {
             expect(serviceMock.findOne).toHaveBeenCalledWith({ _id: mockDeployment.id });
             expect(result).toBeInstanceOf(DeploymentResponseDto);
             expect(result._id).toBe(mockDeployment.id);
+        });
+    });
+
+    describe('updateStatus', () => {
+        const dto: UpdateDeploymentStatusDto = {
+            targetEnv: Environment.Development,
+            service: microservice.name,
+            buildNumber: 42,
+            status: Status.Deployed,
+        };
+
+        it('resolves the job name back to a microservice and updates the matching build', async () => {
+            microservicesServiceMock.findOne.mockResolvedValue(microservice);
+            serviceMock.update.mockResolvedValue({ ...mockDeployment, buildNumber: 42 });
+
+            const result = await controller.updateStatus(dto);
+
+            expect(microservicesServiceMock.findOne).toHaveBeenCalledWith({
+                name: microservice.name,
+            });
+            expect(serviceMock.update).toHaveBeenCalledWith(
+                {
+                    targetEnv: Environment.Development,
+                    service: microservice.id,
+                    buildNumber: 42,
+                },
+                { status: Status.Deployed },
+                { new: true },
+            );
+            expect(result).toBeInstanceOf(DeploymentResponseDto);
+            expect(result.status).toBe(Status.Deployed);
+        });
+
+        it('propagates a failure status from the job', async () => {
+            microservicesServiceMock.findOne.mockResolvedValue(microservice);
+            serviceMock.update.mockResolvedValue({
+                ...mockDeployment,
+                status: Status.Failure,
+                buildNumber: 42,
+            });
+
+            const result = await controller.updateStatus({ ...dto, status: Status.Failure });
+
+            expect(serviceMock.update).toHaveBeenCalledWith(
+                expect.anything(),
+                { status: Status.Failure },
+                { new: true },
+            );
+            expect(result.status).toBe(Status.Failure);
+        });
+
+        it('does not update anything when the microservice name is unknown', async () => {
+            const error = new Error('Microservice not found');
+            microservicesServiceMock.findOne.mockRejectedValueOnce(error);
+
+            await expect(controller.updateStatus(dto)).rejects.toBe(error);
+            expect(serviceMock.update).not.toHaveBeenCalled();
         });
     });
 
