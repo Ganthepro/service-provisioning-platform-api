@@ -93,7 +93,7 @@ describe('MicroservicesController', () => {
                 _id: mockMicroservice.id,
                 name: mockMicroservice.name,
                 createdBy: createdBy.toString(),
-                template: templateId.toString(),
+                template: template.name,
                 sourceRepoUrl: mockMicroservice.sourceRepoUrl,
             });
         });

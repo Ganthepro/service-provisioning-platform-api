@@ -1,7 +1,7 @@
+import { InternalServerErrorException } from "@nestjs/common";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Types } from "mongoose";
 import { Microservice, MicroserviceDocument } from "../microservices.schema";
-import { TemplatesDocument } from "src/templates/templates.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
 
 export class MicroserviceResponseDto {
@@ -34,8 +34,8 @@ export class MicroserviceResponseDto {
     lastDeploy?: string;
 
     @ApiProperty({
-        description: "The id of the template the microservice is built from",
-        example: "507f1f77bcf86cd799439012",
+        description: "The name of the template the microservice is built from",
+        example: "nestjs",
         type: String
     })
     template!: string;
@@ -54,10 +54,11 @@ export class MicroserviceResponseDto {
         this.lastDeploy = microservice.lastDeploy
             ? String(microservice.lastDeploy)
             : undefined;
-        // `template` is populated on create but a raw ObjectId on find paths.
-        this.template = microservice.template instanceof Types.ObjectId
-            ? microservice.template.toString()
-            : String((microservice.template as unknown as TemplatesDocument)._id);
+        // Every service read path populates `template`. Fail loudly if one stops doing
+        // so, rather than serialising the string "undefined".
+        if (microservice.template instanceof Types.ObjectId)
+            throw new InternalServerErrorException('Microservice template was not populated');
+        this.template = microservice.template.name;
         this.sourceRepoUrl = microservice.sourceRepoUrl ? microservice.sourceRepoUrl : undefined;
     }
 }

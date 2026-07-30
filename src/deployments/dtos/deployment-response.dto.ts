@@ -76,7 +76,7 @@ export class DeploymentResponseDto {
 
     @ApiProperty({
         description: "Job URL of the deployment",
-        example: "https://jenkins.example.com/job/dev/job/my-service-cd/42/",
+        example: "https://jenkins.example.com/job/dev/job/my-service-cd/42",
         type: String
     })
     jobUrl!: string;

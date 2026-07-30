@@ -32,7 +32,8 @@ export class MicroservicesService {
         filter: FilterQuery<MicroserviceDocument>,
     ): Promise<Pick<MicroserviceDocument, 'id' | keyof Microservice>> {
         try {
-            return await this.microserviceModel.findOne(filter).orFail();
+            // Populate so callers can read `template.name`; the raw ref is just an ObjectId.
+            return await this.microserviceModel.findOne(filter).populate('template').orFail();
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
                 throw new NotFoundException('Microservice not found');
@@ -51,7 +52,8 @@ export class MicroservicesService {
             )
                 .filter()
                 .pagination()
-                .sorting();
+                .sorting()
+                .populate({ path: 'template' });
             const microservices = await features.mongooseQuery;
             const total = await features.total;
             return new PaginatedMicroserviceResponseDto(

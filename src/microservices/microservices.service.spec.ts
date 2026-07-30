@@ -15,7 +15,17 @@ import {
 } from './dtos';
 
 const createdBy = new Types.ObjectId('507f1f77bcf86cd799439011');
-const template = new Types.ObjectId('507f1f77bcf86cd799439012');
+const templateId = new Types.ObjectId('507f1f77bcf86cd799439012');
+
+// Every read path populates `template`, so the fixture holds the document, not the ref.
+const template = {
+    _id: templateId,
+    id: templateId.toString(),
+    name: 'nestjs-starter',
+    repositoryUrl: 'https://github.com/example/nestjs-starter',
+    createdAt: new Date('2026-07-21T00:00:00.000Z'),
+    updatedAt: new Date('2026-07-21T00:00:00.000Z'),
+};
 
 const mockMicroservice = {
     id: '507f1f77bcf86cd799439014',
@@ -36,10 +46,18 @@ const createFindQueryMock = (documents: unknown[], total: number) => {
     query.skip = jest.fn().mockReturnValue(query);
     query.limit = jest.fn().mockReturnValue(query);
     query.sort = jest.fn().mockReturnValue(query);
+    query.populate = jest.fn().mockReturnValue(query);
     query.clone = jest.fn().mockReturnValue(query);
     query.countDocuments = jest.fn().mockResolvedValue(total);
     query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
         Promise.resolve(documents).then(resolve, reject);
+    return query;
+};
+
+// `findOne` chains through `.populate('template')` before `.orFail()`.
+const createPopulatedQueryMock = (orFail: jest.Mock) => {
+    const query: Record<string, unknown> = { orFail };
+    query.populate = jest.fn().mockReturnValue(query);
     return query;
 };
 
@@ -79,7 +97,7 @@ describe('MicroservicesService', () => {
         const dto: CreateMicroserviceDto = {
             name: mockMicroservice.name,
             createdBy: createdBy.toString(),
-            template: template.toString(),
+            template: templateId.toString(),
         };
 
         it('creates, populates the template, and returns the microservice', async () => {
@@ -108,9 +126,9 @@ describe('MicroservicesService', () => {
 
     describe('findOne', () => {
         it('returns the matching microservice', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockResolvedValue(mockMicroservice),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockResolvedValue(mockMicroservice)),
+            );
 
             await expect(service.findOne({ _id: mockMicroservice.id })).resolves.toEqual(
                 mockMicroservice,
@@ -119,9 +137,9 @@ describe('MicroservicesService', () => {
         });
 
         it('throws NotFoundException when no document matches', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(documentNotFound()),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(documentNotFound())),
+            );
 
             await expect(
                 service.findOne({ _id: mockMicroservice.id }),
@@ -129,9 +147,9 @@ describe('MicroservicesService', () => {
         });
 
         it('throws InternalServerErrorException on an unexpected error', async () => {
-            modelMock.findOne.mockReturnValue({
-                orFail: jest.fn().mockRejectedValue(new Error('boom')),
-            });
+            modelMock.findOne.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(new Error('boom'))),
+            );
 
             await expect(
                 service.findOne({ _id: mockMicroservice.id }),
@@ -153,7 +171,7 @@ describe('MicroservicesService', () => {
                 _id: mockMicroservice.id,
                 name: mockMicroservice.name,
                 createdBy: createdBy.toString(),
-                template: template.toString(),
+                template: template.name,
             });
             expect(result.meta.total).toBe(1);
             expect(result.meta.currentPage).toBe(1);
