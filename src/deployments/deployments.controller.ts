@@ -44,13 +44,12 @@ export class DeploymentsController {
     ): Promise<DeploymentResponseDto> {
         let deployment = await this.deploymentsService.create(createDeploymentDto);
         try {
-            const jobName = `${deployment.targetEnv}/${deployment.service.name}-cd`;
-            const buildNumber = await this.jenkinsService.triggerJob(jobName, {
+            const buildNumber = await this.jenkinsService.triggerJob('deploy-ms', {
+                packageName: deployment.service.name,
                 packageVersion: deployment.version,
                 packageDigest: deployment.digest,
+                environment: deployment.targetEnv
             });
-            // `new: true` so the response carries the build number we just stored,
-            // not the pre-update document findOneAndUpdate returns by default.
             deployment = await this.deploymentsService.update({ _id: deployment.id }, { buildNumber }, { new: true });
         } catch (error) {
             await this.deploymentsService.delete({ _id: deployment.id });

@@ -30,15 +30,15 @@ export class JenkinsService {
     }
 
     async triggerJob(jobName: string, parameters: Record<string, string>): Promise<number> {
-        const jobPath = jobName.split('/').map(encodeURIComponent).join('/job/');
-        const url = `${this.jenkinsUrl}/job/${jobPath}/buildWithParameters`;
+        // const jobPath = jobName.split('/').map(encodeURIComponent).join('/job/');
+        const url = `${this.jenkinsUrl}/job/${jobName}/buildWithParameters`;
 
         const response = await firstValueFrom(
             this.httpService.post(url, new URLSearchParams(parameters), { auth: this.auth }).pipe(
                 catchError((error: AxiosError) => {
                     if (error.response?.status === HttpStatus.NOT_FOUND)
-                        throw new NotFoundException(`Jenkins job '${jobName}' not found`);
-                    throw new HttpException(`Failed to trigger Jenkins job '${jobName}'`, error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR);
+                        throw new NotFoundException(`Jenkins job not found`);
+                    throw new HttpException(`Failed to trigger Jenkins job`, error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR);
                 }
                 )
             ))

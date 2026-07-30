@@ -29,8 +29,8 @@ export class JenkinsController {
     @HttpCode(HttpStatus.ACCEPTED)
     async trigger(
         @Body() triggerJobDto: TriggerJobDto,
-    ): Promise<void> {
-        await this.jenkinsService.triggerJob(
+    ): Promise<number> {
+        return await this.jenkinsService.triggerJob(
             triggerJobDto.jobName,
             triggerJobDto.parameters ?? {},
         );
