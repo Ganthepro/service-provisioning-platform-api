@@ -11,32 +11,6 @@ import { Status } from "src/shared/enum/status.enum";
  */
 export class UpdateDeploymentStatusDto {
     @IsNotEmpty()
-    @IsEnum(Environment)
-    @ApiProperty({
-        description: "The environment the deployment targeted",
-        enum: Environment,
-        example: Environment.Development,
-    })
-    targetEnv!: Environment;
-
-    @IsNotEmpty()
-    @IsString()
-    @ApiProperty({
-        description: "The name of the microservice that was deployed",
-        example: "billing-api",
-    })
-    service!: string;
-
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    @ApiProperty({
-        description: "The Jenkins build number, from the job's BUILD_NUMBER environment variable",
-        example: 42,
-    })
-    buildNumber!: number;
-
-    @IsNotEmpty()
     @IsEnum(Status)
     @ApiProperty({
         description: "The status the deployment reached",

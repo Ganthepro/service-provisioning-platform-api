@@ -58,7 +58,7 @@ export class DeploymentsController {
         return new DeploymentResponseDto(deployment);
     }
 
-    @Patch("status")
+    @Patch("status/:id")
     @ApiResponse({
         status: HttpStatus.OK,
         description: 'Deployment status updated successfully',
@@ -79,20 +79,15 @@ export class DeploymentsController {
         description: 'Internal server error',
         type: ErrorResponseDto,
     })
+    @ApiParam(ID_PARAM)
     @HttpCode(HttpStatus.OK)
     async updateStatus(
         @Body() updateDeploymentStatusDto: UpdateDeploymentStatusDto,
+        @ObjectId("id") id: string,
     ): Promise<DeploymentResponseDto> {
-        // The job knows itself as `<targetEnv>/<service>-cd`, so resolve that name back
-        // to the microservice the deployment references.
-        const service = await this.microservicesService.findOne({
-            name: updateDeploymentStatusDto.service,
-        });
         const deployment = await this.deploymentsService.update(
             {
-                targetEnv: updateDeploymentStatusDto.targetEnv,
-                service: service.id,
-                buildNumber: updateDeploymentStatusDto.buildNumber,
+                _id: id
             },
             { status: updateDeploymentStatusDto.status },
             { new: true },

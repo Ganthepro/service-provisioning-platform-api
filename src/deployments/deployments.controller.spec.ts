@@ -187,27 +187,16 @@ describe('DeploymentsController', () => {
 
     describe('updateStatus', () => {
         const dto: UpdateDeploymentStatusDto = {
-            targetEnv: Environment.Development,
-            service: microservice.name,
-            buildNumber: 42,
             status: Status.Deployed,
         };
 
-        it('resolves the job name back to a microservice and updates the matching build', async () => {
-            microservicesServiceMock.findOne.mockResolvedValue(microservice);
+        it('writes the status onto the deployment named in the route', async () => {
             serviceMock.update.mockResolvedValue({ ...mockDeployment, buildNumber: 42 });
 
-            const result = await controller.updateStatus(dto);
+            const result = await controller.updateStatus(dto, mockDeployment.id);
 
-            expect(microservicesServiceMock.findOne).toHaveBeenCalledWith({
-                name: microservice.name,
-            });
             expect(serviceMock.update).toHaveBeenCalledWith(
-                {
-                    targetEnv: Environment.Development,
-                    service: microservice.id,
-                    buildNumber: 42,
-                },
+                { _id: mockDeployment.id },
                 { status: Status.Deployed },
                 { new: true },
             );
@@ -216,29 +205,32 @@ describe('DeploymentsController', () => {
         });
 
         it('propagates a failure status from the job', async () => {
-            microservicesServiceMock.findOne.mockResolvedValue(microservice);
             serviceMock.update.mockResolvedValue({
                 ...mockDeployment,
                 status: Status.Failure,
                 buildNumber: 42,
             });
 
-            const result = await controller.updateStatus({ ...dto, status: Status.Failure });
+            const result = await controller.updateStatus(
+                { ...dto, status: Status.Failure },
+                mockDeployment.id,
+            );
 
             expect(serviceMock.update).toHaveBeenCalledWith(
-                expect.anything(),
+                { _id: mockDeployment.id },
                 { status: Status.Failure },
                 { new: true },
             );
             expect(result.status).toBe(Status.Failure);
         });
 
-        it('does not update anything when the microservice name is unknown', async () => {
-            const error = new Error('Microservice not found');
-            microservicesServiceMock.findOne.mockRejectedValueOnce(error);
+        it('propagates a not-found error for an unknown deployment', async () => {
+            const error = new Error('Deployment not found');
+            serviceMock.update.mockRejectedValueOnce(error);
 
-            await expect(controller.updateStatus(dto)).rejects.toBe(error);
-            expect(serviceMock.update).not.toHaveBeenCalled();
+            await expect(
+                controller.updateStatus(dto, mockDeployment.id),
+            ).rejects.toBe(error);
         });
     });
 
