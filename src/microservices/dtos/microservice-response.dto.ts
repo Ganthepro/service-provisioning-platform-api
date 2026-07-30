@@ -47,6 +47,13 @@ export class MicroserviceResponseDto {
     })
     sourceRepoUrl?: string;
 
+    @ApiPropertyOptional({
+        description: "The configuration repository URL of the microservice",
+        example: "https://github.com/example/billing-api-config",
+        type: String
+    })
+    configRepoUrl?: string;
+
     constructor(microservice: Pick<MicroserviceDocument, 'id' | keyof Microservice>) {
         this._id = microservice.id;
         this.name = microservice.name;
@@ -58,6 +65,7 @@ export class MicroserviceResponseDto {
             throw new InternalServerErrorException('Microservice template was not populated');
         this.template = microservice.template.name;
         this.sourceRepoUrl = microservice.sourceRepoUrl ? microservice.sourceRepoUrl : undefined;
+        this.configRepoUrl = microservice.configRepoUrl ? microservice.configRepoUrl : undefined;
     }
 }
 
