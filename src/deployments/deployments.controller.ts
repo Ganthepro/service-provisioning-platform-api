@@ -58,7 +58,7 @@ export class DeploymentsController {
         return new DeploymentResponseDto(deployment);
     }
 
-    @Patch("status/:id")
+    @Patch(":id/status")
     @ApiResponse({
         status: HttpStatus.OK,
         description: 'Deployment status updated successfully',
