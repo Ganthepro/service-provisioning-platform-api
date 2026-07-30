@@ -48,7 +48,8 @@ export class DeploymentsController {
                 packageName: deployment.service.name,
                 packageVersion: deployment.version,
                 packageDigest: deployment.digest,
-                environment: deployment.targetEnv
+                environment: deployment.targetEnv,
+                deploymentId: deployment.id,
             });
             deployment = await this.deploymentsService.update({ _id: deployment.id }, { buildNumber }, { new: true });
         } catch (error) {

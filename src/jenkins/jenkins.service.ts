@@ -30,7 +30,6 @@ export class JenkinsService {
     }
 
     async triggerJob(jobName: string, parameters: Record<string, string>): Promise<number> {
-        // const jobPath = jobName.split('/').map(encodeURIComponent).join('/job/');
         const url = `${this.jenkinsUrl}/job/${jobName}/buildWithParameters`;
 
         const response = await firstValueFrom(
