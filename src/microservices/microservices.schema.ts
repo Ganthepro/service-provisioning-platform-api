@@ -34,6 +34,9 @@ export class Microservice {
     @Prop({ required: false, name: 'source_repo_url' })
     sourceRepoUrl?: string;
 
+    @Prop({ required: false, name: 'config_repo_url' })
+    configRepoUrl?: string;
+
     @Prop({
         name: 'created_at',
         default: Date.now,

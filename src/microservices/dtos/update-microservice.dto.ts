@@ -13,4 +13,12 @@ export class UpdateMicroserviceDto {
         example: "https://github.com/example/billing-api",
     })
     sourceRepoUrl!: string;
+
+    @IsNotEmpty()
+    @IsUrl()
+    @ApiProperty({
+        description: "The configuration repository URL of the microservice",
+        example: "https://github.com/example/billing-api-config",
+    })
+    configRepoUrl!: string;
 }
