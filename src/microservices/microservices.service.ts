@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { Microservice, MicroserviceDocument } from "./microservices.schema";
 import { InjectModel } from "@nestjs/mongoose";
-import { Model, Error, FilterQuery } from "mongoose";
+import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
 import { CreateMicroserviceDto, MicroserviceQueryDto, PaginatedMicroserviceResponseDto } from "./dtos";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
 
@@ -23,6 +23,27 @@ export class MicroservicesService {
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);
+            }
+            throw new InternalServerErrorException(String(error));
+        }
+    }
+
+    async update(
+        filter: FilterQuery<MicroserviceDocument>,
+        update: UpdateQuery<MicroserviceDocument>,
+        options: QueryOptions<MicroserviceDocument> = { new: true },
+    ): Promise<Pick<MicroserviceDocument, 'id' | keyof Microservice>> {
+        try {
+            return await this.microserviceModel
+                .findOneAndUpdate(filter, update, options)
+                .populate('template')
+                .orFail();
+        } catch (error) {
+            if (error instanceof Error.ValidationError) {
+                throw new BadRequestException(error.message);
+            }
+            if (error instanceof Error.DocumentNotFoundError) {
+                throw new NotFoundException('Microservice not found');
             }
             throw new InternalServerErrorException(String(error));
         }

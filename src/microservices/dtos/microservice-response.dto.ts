@@ -54,8 +54,6 @@ export class MicroserviceResponseDto {
         this.lastDeploy = microservice.lastDeploy
             ? String(microservice.lastDeploy)
             : undefined;
-        // Every service read path populates `template`. Fail loudly if one stops doing
-        // so, rather than serialising the string "undefined".
         if (microservice.template instanceof Types.ObjectId)
             throw new InternalServerErrorException('Microservice template was not populated');
         this.template = microservice.template.name;

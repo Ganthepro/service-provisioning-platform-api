@@ -8,6 +8,7 @@ import {
     MicroserviceQueryDto,
     MicroserviceResponseDto,
     PaginatedMicroserviceResponseDto,
+    UpdateMicroserviceDto,
 } from './dtos';
 
 const createdBy = new Types.ObjectId('507f1f77bcf86cd799439011');
@@ -39,6 +40,7 @@ describe('MicroservicesController', () => {
 
     const serviceMock = {
         create: jest.fn(),
+        update: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
         delete: jest.fn(),
@@ -144,6 +146,37 @@ describe('MicroservicesController', () => {
             expect(serviceMock.findOne).toHaveBeenCalledWith({ _id: mockMicroservice.id });
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result._id).toBe(mockMicroservice.id);
+        });
+    });
+
+    describe('update', () => {
+        const dto: UpdateMicroserviceDto = {
+            sourceRepoUrl: 'https://github.com/example/renamed-api',
+        };
+
+        it('updates the source repository url and returns the updated microservice', async () => {
+            serviceMock.update.mockResolvedValue({ ...mockMicroservice, ...dto });
+
+            const result = await controller.update(mockMicroservice.name, dto);
+
+            expect(serviceMock.update).toHaveBeenCalledWith({ name: mockMicroservice.name }, dto);
+            expect(result).toBeInstanceOf(MicroserviceResponseDto);
+            expect(result.sourceRepoUrl).toBe(dto.sourceRepoUrl);
+        });
+
+        it('does not trigger a Jenkins job', async () => {
+            serviceMock.update.mockResolvedValue({ ...mockMicroservice, ...dto });
+
+            await controller.update(mockMicroservice.name, dto);
+
+            expect(jenkinsServiceMock.triggerJob).not.toHaveBeenCalled();
+        });
+
+        it('propagates a not-found error from the service', async () => {
+            const error = new Error('Microservice not found');
+            serviceMock.update.mockRejectedValueOnce(error);
+
+            await expect(controller.update(mockMicroservice.name, dto)).rejects.toBe(error);
         });
     });
 

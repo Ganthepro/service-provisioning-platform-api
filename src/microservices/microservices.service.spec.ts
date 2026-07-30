@@ -68,6 +68,7 @@ describe('MicroservicesService', () => {
 
     const modelMock = {
         create: jest.fn(),
+        findOneAndUpdate: jest.fn(),
         findOne: jest.fn(),
         find: jest.fn(),
         findOneAndDelete: jest.fn(),
@@ -119,6 +120,69 @@ describe('MicroservicesService', () => {
             modelMock.create.mockRejectedValue(new Error('boom'));
 
             await expect(service.create(dto)).rejects.toBeInstanceOf(
+                InternalServerErrorException,
+            );
+        });
+    });
+
+    describe('update', () => {
+        const update = { sourceRepoUrl: 'https://github.com/example/renamed-api' };
+        // The update endpoint addresses microservices by their unique name.
+        const filter = { name: mockMicroservice.name };
+
+        it('returns the updated document by default', async () => {
+            const updated = { ...mockMicroservice, ...update };
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockResolvedValue(updated)),
+            );
+
+            await expect(service.update(filter, update)).resolves.toEqual(updated);
+            // `new: true`, or callers would get the pre-update document back.
+            expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, update, {
+                new: true,
+            });
+        });
+
+        it('lets the caller override the query options', async () => {
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockResolvedValue(mockMicroservice)),
+            );
+
+            await service.update(filter, update, { new: false });
+
+            expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(filter, update, {
+                new: false,
+            });
+        });
+
+        it('throws NotFoundException when no document matches', async () => {
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(documentNotFound())),
+            );
+
+            await expect(service.update(filter, update)).rejects.toBeInstanceOf(
+                NotFoundException,
+            );
+        });
+
+        it('throws BadRequestException on a validation error', async () => {
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(
+                    jest.fn().mockRejectedValue(new MongooseError.ValidationError()),
+                ),
+            );
+
+            await expect(service.update(filter, update)).rejects.toBeInstanceOf(
+                BadRequestException,
+            );
+        });
+
+        it('throws InternalServerErrorException on an unexpected error', async () => {
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(jest.fn().mockRejectedValue(new Error('boom'))),
+            );
+
+            await expect(service.update(filter, update)).rejects.toBeInstanceOf(
                 InternalServerErrorException,
             );
         });
