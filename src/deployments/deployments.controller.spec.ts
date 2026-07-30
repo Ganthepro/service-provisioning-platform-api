@@ -114,6 +114,8 @@ describe('DeploymentsController', () => {
                 packageVersion: mockDeployment.version,
                 packageDigest: mockDeployment.digest,
                 environment: Environment.Development,
+                deploymentId: mockDeployment.id,
+
             });
             // `new: true` or the response would carry the pre-update document.
             expect(serviceMock.update).toHaveBeenCalledWith(
