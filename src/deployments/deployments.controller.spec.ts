@@ -109,13 +109,12 @@ describe('DeploymentsController', () => {
             const result = await controller.create(dto);
 
             expect(serviceMock.create).toHaveBeenCalledWith(dto);
-            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith(
-                `${Environment.Development}/${microservice.name}-cd`,
-                {
-                    packageVersion: mockDeployment.version,
-                    packageDigest: mockDeployment.digest,
-                },
-            );
+            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('deploy-ms', {
+                packageName: microservice.name,
+                packageVersion: mockDeployment.version,
+                packageDigest: mockDeployment.digest,
+                environment: Environment.Development,
+            });
             // `new: true` or the response would carry the pre-update document.
             expect(serviceMock.update).toHaveBeenCalledWith(
                 { _id: mockDeployment.id },
