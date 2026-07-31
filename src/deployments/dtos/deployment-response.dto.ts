@@ -76,7 +76,7 @@ export class DeploymentResponseDto {
 
     @ApiProperty({
         description: "Job URL of the deployment",
-        example: "https://jenkins.example.com/job/dev/job/my-service-cd/42",
+        example: "https://jenkins.example.com/job/deploy-ms/42",
         type: String
     })
     jobUrl!: string;
@@ -93,7 +93,7 @@ export class DeploymentResponseDto {
         this.status = deployment.status;
         this.buildNumber = deployment.buildNumber;
         this.createdAt = deployment.createdAt;
-        this.jobUrl = `${configService.get(GLOBAL_CONFIG.JENKINS_URL)}/job/${deployment.targetEnv}/job/${(deployment.service as unknown as MicroserviceDocument).name}-cd/${deployment.buildNumber}`;
+        this.jobUrl = `${configService.get(GLOBAL_CONFIG.JENKINS_URL)}/job/deploy-ms/${deployment.buildNumber}`;
     }
 }
 
