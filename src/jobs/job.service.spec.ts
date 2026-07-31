@@ -162,7 +162,7 @@ describe('JobService', () => {
             });
             expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
                 { _id: mockJob.id },
-                { buildNumber: 42 },
+                { buildNumber: 42, status: Status.Running },
                 { new: true },
             );
         });
