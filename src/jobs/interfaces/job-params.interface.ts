@@ -1,40 +1,46 @@
 /**
- * Parameters posted to Jenkins' buildWithParameters. The index signature is what
- * makes these assignable to `Record<string, string>` for `new URLSearchParams(...)`.
+ * Parameters each trigger method supplies for its pipeline.
  *
- * None of these carry `jobId`: it is the id of the Job document, which only exists
- * after the record is created, so `JobService.trigger` merges it in. Every pipeline
- * receives it and posts back to PATCH /api/jobs/:id/status.
+ * These are type aliases rather than interfaces on purpose: TypeScript gives an
+ * all-string type alias an implicit index signature, so it is assignable to
+ * `Record<string, string>` for `new URLSearchParams(...)` without every member
+ * having to declare `[key: string]: string`.
+ *
+ * None of them carry `jobId` — it is the id of the Job document, which only exists
+ * after the record is created. `JobService.trigger` merges it in, and the
+ * `JenkinsJobParams` type below is what makes that non-optional.
  */
-export interface DeployParams {
+export type DeployParams = {
     packageName: string;
     packageVersion: string;
     packageDigest: string;
     environment: string;
-    [key: string]: string;
-}
+};
 
-export interface BuildParams {
+export type BuildParams = {
     serviceName: string;
     version: string;
     branch: string;
-    [key: string]: string;
-}
+};
 
-export interface InitializeParams {
+export type InitializeParams = {
     serviceName: string;
     /** The template's name, not its id — this is what the pipeline clones. */
     template: string;
-    [key: string]: string;
-}
+};
 
-export interface DestroyParams {
+export type DestroyParams = {
     serviceName: string;
-    [key: string]: string;
-}
+};
 
 export type JobParams =
     | DeployParams
     | BuildParams
     | InitializeParams
     | DestroyParams;
+
+/**
+ * What actually reaches Jenkins. Every pipeline receives `jobId` and posts back to
+ * PATCH /api/jobs/:id/status with the result, so it is required here.
+ */
+export type JenkinsJobParams = JobParams & { jobId: string };

@@ -10,7 +10,7 @@ import {
     JobQueryDto,
     PaginatedJobResponseDto,
 } from "./dtos";
-import { JobParams } from "./interfaces";
+import { JenkinsJobParams, JobParams } from "./interfaces";
 import { JobType } from "./enums/job-type.enum";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
 import { JenkinsService } from "src/jenkins/jenkins.service";
@@ -112,10 +112,10 @@ export class JobService {
     private async trigger(job: JobInput, params: JobParams): Promise<PersistedJob> {
         let created = await this.create(job);
         try {
-            const buildNumber = await this.jenkinsService.triggerJob(created.type, {
-                ...params,
-                jobId: created.id,
-            });
+            // Typed so the compiler enforces that jobId reaches the pipeline — it is
+            // what the callback posts back to PATCH /api/jobs/:id/status.
+            const jenkinsParams: JenkinsJobParams = { ...params, jobId: created.id };
+            const buildNumber = await this.jenkinsService.triggerJob(created.type, jenkinsParams);
             created = await this.update({ _id: created.id }, { buildNumber, status: Status.Running }, { new: true });
         } catch (error) {
             await this.delete({ _id: created.id });
