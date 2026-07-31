@@ -3,10 +3,21 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsMongoId, IsOptional } from 'class-validator';
 import { Environment } from 'src/shared/enum/environment.enum';
 import { Status } from 'src/shared/enum/status.enum';
+import { JobType } from '../enums/job-type.enum';
 
-export class DeploymentQueryDto extends PaginationQueryDto {
+export class JobQueryDto extends PaginationQueryDto {
     @ApiPropertyOptional({
-        description: 'Environment the deployment targets',
+        description: 'Kind of pipeline the job ran',
+        type: String,
+        enum: JobType,
+        example: JobType.Deploy,
+    })
+    @IsOptional()
+    @IsEnum(JobType)
+    type?: JobType;
+
+    @ApiPropertyOptional({
+        description: 'Environment the job targets',
         type: String,
         enum: Environment,
         example: Environment.Development,
@@ -16,17 +27,25 @@ export class DeploymentQueryDto extends PaginationQueryDto {
     targetEnv?: Environment;
 
     @ApiPropertyOptional({
-        description: 'Status of the deployment',
+        description: 'Status of the job',
         type: String,
         enum: Status,
-        example: Status.Deployed,
+        example: Status.Success,
     })
     @IsOptional()
     @IsEnum(Status)
     status?: Status;
 
     @ApiPropertyOptional({
-        description: 'Id of the microservice being deployed',
+        description: 'Name of the microservice the job acts on',
+        type: String,
+        example: 'billing-api',
+    })
+    @IsOptional()
+    serviceName?: string;
+
+    @ApiPropertyOptional({
+        description: 'Id of the microservice the job acts on',
         type: String,
         example: '507f1f77bcf86cd799439014',
     })
@@ -35,16 +54,16 @@ export class DeploymentQueryDto extends PaginationQueryDto {
     service?: string;
 
     @ApiPropertyOptional({
-        description: 'Id of the user who triggered the deployment',
+        description: 'Id of the user who triggered the job',
         type: String,
         example: '507f1f77bcf86cd799439011',
     })
     @IsOptional()
     @IsMongoId()
-    deployedBy?: string;
+    triggeredBy?: string;
 
     @ApiPropertyOptional({
-        description: 'Version of the microservice being deployed',
+        description: 'Version being built or deployed',
         type: String,
         example: '1.0.0',
     })
@@ -52,7 +71,7 @@ export class DeploymentQueryDto extends PaginationQueryDto {
     version?: string;
 
     @ApiPropertyOptional({
-        description: 'Build number of the deployment',
+        description: 'Build number of the job. Not unique across job types — pair it with `type`.',
         type: Number,
         example: 42,
     })

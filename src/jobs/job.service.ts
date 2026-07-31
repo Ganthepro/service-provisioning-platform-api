@@ -1,23 +1,133 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
-import { Deployment, DeploymentDocument } from "./deployments.schema";
+import { Job, JobDocument } from "./job.schema";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
-import { CreateDeploymentDto, DeploymentQueryDto, PaginatedDeploymentResponseDto } from "./dtos";
+import {
+    CreateBuildJobDto,
+    CreateDeployJobDto,
+    CreateDestroyJobDto,
+    CreateInitializeJobDto,
+    JobQueryDto,
+    PaginatedJobResponseDto,
+} from "./dtos";
+import { JobParams } from "./interfaces";
+import { JobType } from "./enums/job-type.enum";
 import { PaginationFeatures } from "src/shared/pagination/pagination-features";
+import { JenkinsService } from "src/jenkins/jenkins.service";
+import { MicroservicesService } from "src/microservices/microservices.service";
+import { TemplatesService } from "src/templates/templates.service";
+import { Status } from "src/shared/enum/status.enum";
+
+type PersistedJob = Pick<JobDocument, 'id' | keyof Job>;
+
+type JobInput = Omit<Partial<Job>, 'service' | 'triggeredBy' | 'template'> & {
+    service?: string;
+    triggeredBy?: string;
+    template?: string;
+};
 
 @Injectable()
-export class DeploymentsService {
+export class JobService {
     constructor(
-        @InjectModel(Deployment.name)
-        private readonly deploymentModel: Model<DeploymentDocument>,
+        @InjectModel(Job.name)
+        private readonly jobModel: Model<JobDocument>,
+        private readonly jenkinsService: JenkinsService,
+        private readonly microservicesService: MicroservicesService,
+        private readonly templatesService: TemplatesService,
     ) { }
 
-    async create(
-        createDeploymentDto: CreateDeploymentDto,
-    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
+    async triggerDeploy(dto: CreateDeployJobDto): Promise<PersistedJob> {
+        const service = await this.microservicesService.findOne({ _id: dto.service });
+        return this.trigger(
+            {
+                type: JobType.Deploy,
+                serviceName: service.name,
+                service: dto.service,
+                triggeredBy: dto.deployedBy,
+                targetEnv: dto.targetEnv,
+                version: dto.version,
+                digest: dto.digest,
+            },
+            {
+                packageName: service.name,
+                packageVersion: dto.version,
+                packageDigest: dto.digest,
+                environment: dto.targetEnv,
+            },
+        );
+    }
+
+    async triggerBuild(dto: CreateBuildJobDto): Promise<PersistedJob> {
+        const service = await this.microservicesService.findOne({ _id: dto.microserviceId });
+        return this.trigger(
+            {
+                type: JobType.Build,
+                serviceName: service.name,
+                service: dto.microserviceId,
+                version: dto.version,
+                branch: dto.branch,
+            },
+            {
+                serviceName: service.name,
+                version: dto.version,
+                branch: dto.branch,
+            },
+        );
+    }
+
+    async triggerInitialize(dto: CreateInitializeJobDto): Promise<PersistedJob> {
+        // The pipeline clones by template name, so resolve the id the caller sent.
+        const template = await this.templatesService.findOne({ _id: dto.templateId });
+        return this.trigger(
+            {
+                type: JobType.Initialize,
+                serviceName: dto.serviceName,
+                template: dto.templateId,
+            },
+            {
+                serviceName: dto.serviceName,
+                template: template.name,
+            },
+        );
+    }
+
+    async triggerDestroy(dto: CreateDestroyJobDto): Promise<PersistedJob> {
+        return this.trigger(
+            {
+                type: JobType.Destroy,
+                serviceName: dto.serviceName,
+            },
+            {
+                serviceName: dto.serviceName,
+            },
+        );
+    }
+
+    /**
+     * Records the job, fires the matching Jenkins pipeline, and stores the build
+     * number it comes back with. The Jenkins job name is the JobType value verbatim.
+     * If the trigger fails the record is removed, so a Job document always
+     * corresponds to a build that actually reached Jenkins.
+     */
+    private async trigger(job: JobInput, params: JobParams): Promise<PersistedJob> {
+        let created = await this.create(job);
         try {
-            const deployment = await this.deploymentModel.create(createDeploymentDto);
-            return await deployment.populate('service');
+            const buildNumber = await this.jenkinsService.triggerJob(created.type, {
+                ...params,
+                jobId: created.id,
+            });
+            created = await this.update({ _id: created.id }, { buildNumber, status: Status.Running }, { new: true });
+        } catch (error) {
+            await this.delete({ _id: created.id });
+            throw error;
+        }
+        return created;
+    }
+
+    async create(job: JobInput): Promise<PersistedJob> {
+        try {
+            const created = await this.jobModel.create(job);
+            return await created.populate('service');
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);
@@ -27,55 +137,55 @@ export class DeploymentsService {
     }
 
     async update(
-        filter: FilterQuery<DeploymentDocument>,
-        update: UpdateQuery<DeploymentDocument>,
-        options: QueryOptions<DeploymentDocument> = { new: true },
-    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
+        filter: FilterQuery<JobDocument>,
+        update: UpdateQuery<JobDocument>,
+        options: QueryOptions<JobDocument> = { new: true },
+    ): Promise<PersistedJob> {
         try {
             // Populate so callers can read `service.name`; the raw ref is just an ObjectId.
-            const updatedDeployment = await this.deploymentModel.findOneAndUpdate(
+            const updatedJob = await this.jobModel.findOneAndUpdate(
                 filter,
                 update,
                 options,
             ).populate('service').orFail();
-            return updatedDeployment;
+            return updatedJob;
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Deployment not found');
+                throw new NotFoundException('Job not found');
             }
             throw new InternalServerErrorException(String(error));
         }
     }
 
     async findOne(
-        filter: FilterQuery<DeploymentDocument>,
-    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
+        filter: FilterQuery<JobDocument>,
+    ): Promise<PersistedJob> {
         try {
-            return await this.deploymentModel.findOne(filter).populate('service').orFail();
+            return await this.jobModel.findOne(filter).populate('service').orFail();
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Deployment not found');
+                throw new NotFoundException('Job not found');
             }
             throw new InternalServerErrorException(String(error));
         }
     }
 
     async findPaginated(
-        query: DeploymentQueryDto,
-    ): Promise<PaginatedDeploymentResponseDto> {
+        query: JobQueryDto,
+    ): Promise<PaginatedJobResponseDto> {
         try {
-            const features = new PaginationFeatures<DeploymentDocument>(
-                this.deploymentModel.find(),
+            const features = new PaginationFeatures<JobDocument>(
+                this.jobModel.find(),
                 query,
             )
                 .filter()
                 .pagination()
                 .sorting()
                 .populate({ path: 'service' });
-            const deployments = await features.mongooseQuery;
+            const jobs = await features.mongooseQuery;
             const total = await features.total;
-            return new PaginatedDeploymentResponseDto(
-                deployments,
+            return new PaginatedJobResponseDto(
+                jobs,
                 total,
                 query.limit,
                 query.page,
@@ -86,13 +196,13 @@ export class DeploymentsService {
     }
 
     async delete(
-        filter: FilterQuery<DeploymentDocument>,
-    ): Promise<Pick<DeploymentDocument, 'id' | keyof Deployment>> {
+        filter: FilterQuery<JobDocument>,
+    ): Promise<PersistedJob> {
         try {
-            return await this.deploymentModel.findOneAndDelete(filter).orFail();
+            return await this.jobModel.findOneAndDelete(filter).orFail();
         } catch (error) {
             if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Deployment not found');
+                throw new NotFoundException('Job not found');
             }
             throw new InternalServerErrorException(String(error));
         }

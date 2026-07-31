@@ -1,24 +1,26 @@
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
-import { Deployment, DeploymentSchemaFactory } from "./deployments.schema";
-import { DeploymentsController } from "./deployments.controller";
-import { DeploymentsService } from "./deployments.service";
+import { Job, JobSchemaFactory } from "./job.schema";
+import { JobController } from "./job.controller";
+import { JobService } from "./job.service";
 import { JenkinsModule } from "src/jenkins/jenkins.module";
 import { MicroservicesModule } from "src/microservices/microservices.module";
+import { TemplatesModule } from "src/templates/templates.module";
 
 @Module({
     imports: [
         MongooseModule.forFeatureAsync([
             {
-                name: Deployment.name,
-                useFactory: DeploymentSchemaFactory,
+                name: Job.name,
+                useFactory: JobSchemaFactory,
             },
         ]),
         JenkinsModule,
         MicroservicesModule,
+        TemplatesModule,
     ],
-    controllers: [DeploymentsController],
-    providers: [DeploymentsService],
-    exports: [DeploymentsService],
+    controllers: [JobController],
+    providers: [JobService],
+    exports: [JobService],
 })
-export class DeploymentsModule { }
+export class JobModule { }

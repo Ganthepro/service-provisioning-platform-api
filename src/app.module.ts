@@ -21,7 +21,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './users/users.module';
 import { TemplatesModule } from './templates/templates.module';
 import { MicroservicesModule } from './microservices/microservices.module';
-import { DeploymentsModule } from './deployments/deployments.module';
+import { JobModule } from './jobs/job.module';
 import { JenkinsModule } from './jenkins/jenkins.module';
 
 @Module({
@@ -29,7 +29,7 @@ import { JenkinsModule } from './jenkins/jenkins.module';
     UsersModule,
     TemplatesModule,
     MicroservicesModule,
-    DeploymentsModule,
+    JobModule,
     MongooseModule.forRootAsync({
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>(GLOBAL_CONFIG.MONGO_URI),

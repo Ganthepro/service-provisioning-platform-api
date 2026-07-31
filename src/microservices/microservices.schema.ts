@@ -23,7 +23,7 @@ export class Microservice {
 
     @Prop({
         type: SchemaTypes.ObjectId,
-        ref: 'Deployment',
+        ref: 'Job',
         name: 'last_deploy',
     })
     lastDeploy?: Types.ObjectId;

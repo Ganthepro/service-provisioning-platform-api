@@ -1,21 +1,18 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsEnum, IsInt, IsNotEmpty, IsString, Min } from "class-validator";
-import { Environment } from "src/shared/enum/environment.enum";
+import { IsEnum, IsNotEmpty } from "class-validator";
 import { Status } from "src/shared/enum/status.enum";
 
 /**
- * Posted by the Jenkins job itself once it finishes. The deployment is identified the
- * same way the job names itself — `<targetEnv>/<service>-cd` plus the build number —
- * so the pipeline needs nothing beyond its own built-in env vars.
+ * Posted by the Jenkins pipeline itself, which identifies the job by the `:id` route
+ * param — the `jobId` build parameter it was triggered with.
  */
-export class UpdateDeploymentStatusDto {
+export class UpdateJobStatusDto {
     @IsNotEmpty()
     @IsEnum(Status)
     @ApiProperty({
-        description: "The status the deployment reached",
+        description: "The status the job reached",
         enum: Status,
-        example: Status.Deployed,
+        example: Status.Success,
     })
     status!: Status;
 }

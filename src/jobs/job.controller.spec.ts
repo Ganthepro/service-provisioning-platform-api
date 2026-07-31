@@ -1,171 +1,229 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
-import { DeploymentsController } from './deployments.controller';
-import { DeploymentsService } from './deployments.service';
-import { JenkinsService } from 'src/jenkins/jenkins.service';
-import { MicroservicesService } from 'src/microservices/microservices.service';
+import { JobController } from './job.controller';
+import { JobService } from './job.service';
 import { Environment } from 'src/shared/enum/environment.enum';
 import { Status } from 'src/shared/enum/status.enum';
+import { JobType } from './enums/job-type.enum';
 import {
-    CreateDeploymentDto,
-    DeploymentQueryDto,
-    DeploymentResponseDto,
-    PaginatedDeploymentResponseDto,
-    UpdateDeploymentStatusDto,
+    CreateBuildJobDto,
+    CreateDeployJobDto,
+    CreateDestroyJobDto,
+    CreateInitializeJobDto,
+    JobQueryDto,
+    JobResponseDto,
+    PaginatedJobResponseDto,
+    UpdateJobStatusDto,
 } from './dtos';
 
-const deployedBy = new Types.ObjectId('507f1f77bcf86cd799439011');
+const triggeredBy = new Types.ObjectId('507f1f77bcf86cd799439011');
 const microserviceId = new Types.ObjectId('507f1f77bcf86cd799439014');
+const templateId = new Types.ObjectId('507f1f77bcf86cd799439012');
 
-// `service` is populated by the deployments service's create path.
-const microservice = {
-    _id: microserviceId,
-    id: microserviceId.toString(),
-    name: 'billing-api',
-    createdBy: deployedBy,
-    template: {
-        name: 'nestjs-starter',
-        repositoryUrl: 'https://github.com/example/nestjs-starter',
-        createdAt: new Date('2026-07-21T00:00:00.000Z'),
-        updatedAt: new Date('2026-07-21T00:00:00.000Z'),
-    },
-    createdAt: new Date('2026-07-21T00:00:00.000Z'),
-    updatedAt: new Date('2026-07-21T00:00:00.000Z'),
-};
-
-const mockDeployment = {
+const mockJob = {
     id: '507f1f77bcf86cd799439013',
+    type: JobType.Deploy,
+    status: Status.Success,
+    serviceName: 'billing-api',
+    service: microserviceId,
+    triggeredBy,
     targetEnv: Environment.Development,
-    deployedBy,
-    service: microservice,
     version: '1.4.2',
     digest: 'sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03',
-    status: Status.Deployed,
+    buildNumber: 42,
     createdAt: new Date('2026-07-21T00:00:00.000Z'),
     updatedAt: new Date('2026-07-21T00:00:00.000Z'),
 };
 
-describe('DeploymentsController', () => {
-    let controller: DeploymentsController;
+describe('JobController', () => {
+    let controller: JobController;
 
     const serviceMock = {
-        create: jest.fn(),
+        triggerDeploy: jest.fn(),
+        triggerBuild: jest.fn(),
+        triggerInitialize: jest.fn(),
+        triggerDestroy: jest.fn(),
         update: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
         delete: jest.fn(),
     };
 
-    const jenkinsServiceMock = {
-        triggerJob: jest.fn(),
-    };
-
-    const microservicesServiceMock = {
-        findOne: jest.fn(),
-    };
-
     beforeEach(async () => {
         jest.clearAllMocks();
-        serviceMock.update.mockResolvedValue(mockDeployment);
 
         const module: TestingModule = await Test.createTestingModule({
-            controllers: [DeploymentsController],
+            controllers: [JobController],
             providers: [
                 {
-                    provide: DeploymentsService,
+                    provide: JobService,
                     useValue: serviceMock,
-                },
-                {
-                    provide: JenkinsService,
-                    useValue: jenkinsServiceMock,
-                },
-                {
-                    provide: MicroservicesService,
-                    useValue: microservicesServiceMock,
                 },
             ],
         }).compile();
 
-        controller = module.get<DeploymentsController>(DeploymentsController);
+        controller = module.get<JobController>(JobController);
     });
 
     it('should be defined', () => {
         expect(controller).toBeDefined();
     });
 
-    describe('create', () => {
-        it('creates a deployment and returns a DeploymentResponseDto', async () => {
-            const dto: CreateDeploymentDto = {
-                targetEnv: Environment.Development,
-                deployedBy: deployedBy.toString(),
-                service: microserviceId.toString(),
-                version: mockDeployment.version,
-                digest: mockDeployment.digest,
-            };
-            serviceMock.create.mockResolvedValue(mockDeployment);
-            jenkinsServiceMock.triggerJob.mockResolvedValue(42);
-            serviceMock.update.mockResolvedValue({ ...mockDeployment, buildNumber: 42 });
+    describe('createDeploy', () => {
+        const dto: CreateDeployJobDto = {
+            targetEnv: Environment.Development,
+            deployedBy: triggeredBy.toString(),
+            service: microserviceId.toString(),
+            version: '1.4.2',
+            digest: mockJob.digest,
+        };
 
-            const result = await controller.create(dto);
+        it('delegates to triggerDeploy and returns a JobResponseDto', async () => {
+            serviceMock.triggerDeploy.mockResolvedValue(mockJob);
 
-            expect(serviceMock.create).toHaveBeenCalledWith(dto);
-            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('deploy-ms', {
-                packageName: microservice.name,
-                packageVersion: mockDeployment.version,
-                packageDigest: mockDeployment.digest,
-                environment: Environment.Development,
-                deploymentId: mockDeployment.id,
+            const result = await controller.createDeploy(dto);
 
-            });
-            // `new: true` or the response would carry the pre-update document.
-            expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockDeployment.id },
-                { buildNumber: 42 },
-                { new: true },
-            );
-            expect(result.buildNumber).toBe(42);
-            expect(result).toBeInstanceOf(DeploymentResponseDto);
+            expect(serviceMock.triggerDeploy).toHaveBeenCalledWith(dto);
+            expect(result).toBeInstanceOf(JobResponseDto);
             expect(result).toMatchObject({
-                _id: mockDeployment.id,
-                targetEnv: Environment.Development,
-                deployedBy: deployedBy.toString(),
+                _id: mockJob.id,
+                type: JobType.Deploy,
+                serviceName: 'billing-api',
                 service: microserviceId.toString(),
-                version: mockDeployment.version,
-                digest: mockDeployment.digest,
-                status: Status.Deployed,
+                triggeredBy: triggeredBy.toString(),
+                buildNumber: 42,
             });
         });
 
-        it('deletes the deployment and rethrows when the Jenkins trigger fails', async () => {
-            const error = new Error('jenkins down');
-            serviceMock.create.mockResolvedValue(mockDeployment);
-            jenkinsServiceMock.triggerJob.mockRejectedValueOnce(error);
+        it('builds the job url from the job type, not a hardcoded name', async () => {
+            serviceMock.triggerDeploy.mockResolvedValue(mockJob);
 
-            await expect(
-                controller.create({} as CreateDeploymentDto),
-            ).rejects.toBe(error);
-            expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockDeployment.id });
+            const result = await controller.createDeploy(dto);
+
+            expect(result.jobUrl).toContain('/job/deploy/42');
         });
 
-        it('serialises ObjectId references as strings', async () => {
-            serviceMock.create.mockResolvedValue(mockDeployment);
+        it('propagates a trigger failure', async () => {
+            const error = new Error('jenkins down');
+            serviceMock.triggerDeploy.mockRejectedValueOnce(error);
 
-            const result = await controller.create({} as CreateDeploymentDto);
+            await expect(controller.createDeploy(dto)).rejects.toBe(error);
+        });
+    });
 
-            expect(typeof result.deployedBy).toBe('string');
-            expect(typeof result.service).toBe('string');
+    describe('createBuild', () => {
+        const dto: CreateBuildJobDto = {
+            microserviceId: microserviceId.toString(),
+            version: '1.4.2',
+            branch: 'main',
+        };
+
+        it('delegates to triggerBuild and returns a JobResponseDto', async () => {
+            serviceMock.triggerBuild.mockResolvedValue({
+                ...mockJob,
+                type: JobType.Build,
+                branch: 'main',
+                targetEnv: undefined,
+                digest: undefined,
+            });
+
+            const result = await controller.createBuild(dto);
+
+            expect(serviceMock.triggerBuild).toHaveBeenCalledWith(dto);
+            expect(result).toBeInstanceOf(JobResponseDto);
+            expect(result.type).toBe(JobType.Build);
+            expect(result.branch).toBe('main');
+            expect(result.jobUrl).toContain('/job/build/42');
+        });
+
+        it('leaves deploy-only fields undefined', async () => {
+            serviceMock.triggerBuild.mockResolvedValue({
+                ...mockJob,
+                type: JobType.Build,
+                branch: 'main',
+                targetEnv: undefined,
+                digest: undefined,
+            });
+
+            const result = await controller.createBuild(dto);
+
+            expect(result.targetEnv).toBeUndefined();
+            expect(result.digest).toBeUndefined();
+        });
+    });
+
+    describe('createInitialize', () => {
+        const dto: CreateInitializeJobDto = {
+            serviceName: 'billing-api',
+            templateId: templateId.toString(),
+        };
+
+        it('delegates to triggerInitialize and returns a JobResponseDto', async () => {
+            serviceMock.triggerInitialize.mockResolvedValue({
+                ...mockJob,
+                type: JobType.Initialize,
+                service: undefined,
+                triggeredBy: undefined,
+                targetEnv: undefined,
+                version: undefined,
+                digest: undefined,
+                template: templateId,
+            });
+
+            const result = await controller.createInitialize(dto);
+
+            expect(serviceMock.triggerInitialize).toHaveBeenCalledWith(dto);
+            expect(result).toBeInstanceOf(JobResponseDto);
+            expect(result.type).toBe(JobType.Initialize);
+            expect(result.template).toBe(templateId.toString());
+            expect(result.jobUrl).toContain('/job/initialize/42');
+        });
+
+        // Initialize runs before any Microservice document exists.
+        it('serialises an absent service reference as undefined, not "undefined"', async () => {
+            serviceMock.triggerInitialize.mockResolvedValue({
+                ...mockJob,
+                type: JobType.Initialize,
+                service: undefined,
+                triggeredBy: undefined,
+            });
+
+            const result = await controller.createInitialize(dto);
+
+            expect(result.service).toBeUndefined();
+            expect(result.triggeredBy).toBeUndefined();
+            expect(result.serviceName).toBe('billing-api');
+        });
+    });
+
+    describe('createDestroy', () => {
+        const dto: CreateDestroyJobDto = {
+            serviceName: 'billing-api',
+        };
+
+        it('delegates to triggerDestroy and returns a JobResponseDto', async () => {
+            serviceMock.triggerDestroy.mockResolvedValue({
+                ...mockJob,
+                type: JobType.Destroy,
+                service: undefined,
+                targetEnv: undefined,
+                version: undefined,
+                digest: undefined,
+            });
+
+            const result = await controller.createDestroy(dto);
+
+            expect(serviceMock.triggerDestroy).toHaveBeenCalledWith(dto);
+            expect(result).toBeInstanceOf(JobResponseDto);
+            expect(result.type).toBe(JobType.Destroy);
+            expect(result.jobUrl).toContain('/job/destroy/42');
         });
     });
 
     describe('findPaginated', () => {
         it('delegates to the service and returns the paginated response', async () => {
-            const query: DeploymentQueryDto = { page: 1, limit: 10, sort: '-createdAt' };
-            const paginated = new PaginatedDeploymentResponseDto(
-                [mockDeployment],
-                1,
-                10,
-                1,
-            );
+            const query: JobQueryDto = { page: 1, limit: 10, sort: '-createdAt' };
+            const paginated = new PaginatedJobResponseDto([mockJob], 1, 10, 1);
             serviceMock.findPaginated.mockResolvedValue(paginated);
 
             const result = await controller.findPaginated(query);
@@ -173,82 +231,86 @@ describe('DeploymentsController', () => {
             expect(serviceMock.findPaginated).toHaveBeenCalledWith(query);
             expect(result).toBe(paginated);
         });
+
+        it('passes a type filter straight through', async () => {
+            const query: JobQueryDto = {
+                page: 1,
+                limit: 10,
+                sort: '-createdAt',
+                type: JobType.Destroy,
+            };
+            serviceMock.findPaginated.mockResolvedValue(
+                new PaginatedJobResponseDto([], 0, 10, 1),
+            );
+
+            await controller.findPaginated(query);
+
+            expect(serviceMock.findPaginated).toHaveBeenCalledWith(query);
+        });
     });
 
     describe('findOne', () => {
-        it('looks up by id and returns a DeploymentResponseDto', async () => {
-            serviceMock.findOne.mockResolvedValue(mockDeployment);
+        it('looks up by id and returns a JobResponseDto', async () => {
+            serviceMock.findOne.mockResolvedValue(mockJob);
 
-            const result = await controller.findOne(mockDeployment.id);
+            const result = await controller.findOne(mockJob.id);
 
-            expect(serviceMock.findOne).toHaveBeenCalledWith({ _id: mockDeployment.id });
-            expect(result).toBeInstanceOf(DeploymentResponseDto);
-            expect(result._id).toBe(mockDeployment.id);
+            expect(serviceMock.findOne).toHaveBeenCalledWith({ _id: mockJob.id });
+            expect(result).toBeInstanceOf(JobResponseDto);
+            expect(result._id).toBe(mockJob.id);
         });
     });
 
     describe('updateStatus', () => {
-        const dto: UpdateDeploymentStatusDto = {
-            status: Status.Deployed,
+        const dto: UpdateJobStatusDto = {
+            status: Status.Success,
         };
 
-        it('writes the status onto the deployment named in the route', async () => {
-            serviceMock.update.mockResolvedValue({ ...mockDeployment, buildNumber: 42 });
+        it('writes the status onto the job named in the route', async () => {
+            serviceMock.update.mockResolvedValue(mockJob);
 
-            const result = await controller.updateStatus(dto, mockDeployment.id);
+            const result = await controller.updateStatus(dto, mockJob.id);
 
             expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockDeployment.id },
-                { status: Status.Deployed },
+                { _id: mockJob.id },
+                { status: Status.Success },
                 { new: true },
             );
-            expect(result).toBeInstanceOf(DeploymentResponseDto);
-            expect(result.status).toBe(Status.Deployed);
+            expect(result).toBeInstanceOf(JobResponseDto);
+            expect(result.status).toBe(Status.Success);
         });
 
-        it('propagates a failure status from the job', async () => {
-            serviceMock.update.mockResolvedValue({
-                ...mockDeployment,
-                status: Status.Failure,
-                buildNumber: 42,
-            });
+        it('propagates a failure status from the pipeline', async () => {
+            serviceMock.update.mockResolvedValue({ ...mockJob, status: Status.Failure });
 
             const result = await controller.updateStatus(
-                { ...dto, status: Status.Failure },
-                mockDeployment.id,
+                { status: Status.Failure },
+                mockJob.id,
             );
 
             expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockDeployment.id },
+                { _id: mockJob.id },
                 { status: Status.Failure },
                 { new: true },
             );
             expect(result.status).toBe(Status.Failure);
         });
 
-        it('propagates a not-found error for an unknown deployment', async () => {
-            const error = new Error('Deployment not found');
+        it('propagates a not-found error for an unknown job', async () => {
+            const error = new Error('Job not found');
             serviceMock.update.mockRejectedValueOnce(error);
 
-            await expect(
-                controller.updateStatus(dto, mockDeployment.id),
-            ).rejects.toBe(error);
+            await expect(controller.updateStatus(dto, mockJob.id)).rejects.toBe(error);
         });
-    });
-
-    it('exposes no update handler; a deployment is an immutable record', () => {
-        expect(
-            (controller as Partial<Record<'update', unknown>>).update,
-        ).toBeUndefined();
     });
 
     describe('delete', () => {
         it('deletes by id and returns nothing', async () => {
             serviceMock.delete.mockResolvedValue(undefined);
 
-            const result = await controller.delete(mockDeployment.id);
+            const result = await controller.delete(mockJob.id);
 
-            expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockDeployment.id });
+            expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockJob.id });
             expect(result).toBeUndefined();
         });
     });

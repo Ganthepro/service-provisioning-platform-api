@@ -1,5 +1,6 @@
 export enum Status {
-    Deployed = 'deployed',
     Pending = 'pending',
+    Running = 'running',
+    Success = 'success',
     Failure = 'failure',
 }

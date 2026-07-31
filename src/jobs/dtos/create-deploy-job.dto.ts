@@ -2,11 +2,11 @@ import { ApiProperty } from "@nestjs/swagger";
 import { IsEnum, IsMongoId, IsNotEmpty, IsString } from "class-validator";
 import { Environment } from "src/shared/enum/environment.enum";
 
-export class CreateDeploymentDto {
+export class CreateDeployJobDto {
     @IsNotEmpty()
     @IsEnum(Environment)
     @ApiProperty({
-        description: "The environment the deployment targets",
+        description: "The environment the job targets",
         enum: Environment,
         example: Environment.Development
     })
@@ -16,7 +16,7 @@ export class CreateDeploymentDto {
     @IsNotEmpty()
     @IsMongoId()
     @ApiProperty({
-        description: "The id of the user triggering the deployment",
+        description: "The id of the user triggering the job",
         example: "507f1f77bcf86cd799439011"
     })
     deployedBy!: string;

@@ -55,11 +55,6 @@ export class JenkinsService {
         return Number(queueId);
     }
 
-    /**
-     * A queued item has no build number until an executor picks it up — Jenkins holds it
-     * for the job's quiet period first, and longer while every executor is busy. Poll the
-     * queue item until it reports the `executable` it turned into.
-     */
     private async waitForBuildNumber(queueId: number, jobName: string): Promise<number> {
         const url = `${this.jenkinsUrl}/queue/item/${queueId}/api/json?tree=executable[number],cancelled,why`;
         const deadline = Date.now() + BUILD_NUMBER_TIMEOUT_MS;

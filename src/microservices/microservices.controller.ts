@@ -4,7 +4,6 @@ import { CreateMicroserviceDto, MicroserviceQueryDto, MicroserviceResponseDto, P
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
 import { MicroservicesService } from "./microservices.service";
 import { ObjectId } from "src/shared/decorators/object-id.decorator";
-import { JenkinsService } from "src/jenkins/jenkins.service";
 
 const ID_PARAM = {
     name: "id",
@@ -23,7 +22,6 @@ const NAME_PARAM = {
 export class MicroservicesController {
     constructor(
         private readonly microservicesService: MicroservicesService,
-        private readonly jenkinsService: JenkinsService,
     ) { }
 
     @Post()
@@ -46,18 +44,11 @@ export class MicroservicesController {
     async create(
         @Body() createMicroserviceDto: CreateMicroserviceDto,
     ): Promise<MicroserviceResponseDto> {
+        // Database record only. Provisioning is triggered separately via
+        // POST /api/jobs/initialize, which records a Job for the pipeline run.
         const microservice = await this.microservicesService.create(
             createMicroserviceDto,
         );
-        try {
-            await this.jenkinsService.triggerJob('initial-ms', {
-                serviceName: microservice.name,
-                template: microservice.template.name,
-            });
-        } catch (error) {
-            await this.microservicesService.delete({ _id: microservice.id });
-            throw error;
-        }
         return new MicroserviceResponseDto(microservice);
     }
 
@@ -164,9 +155,7 @@ export class MicroservicesController {
     async delete(
         @ObjectId("id") id: string,
     ): Promise<void> {
-        const microservice = await this.microservicesService.delete({ _id: id });
-        await this.jenkinsService.triggerJob('destroy-ms', {
-            serviceName: microservice.name,
-        });
+        // Database record only; tear-down is POST /api/jobs/destroy.
+        await this.microservicesService.delete({ _id: id });
     }
 }

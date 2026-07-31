@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 import { MicroservicesController } from './microservices.controller';
 import { MicroservicesService } from './microservices.service';
-import { JenkinsService } from 'src/jenkins/jenkins.service';
 import {
     CreateMicroserviceDto,
     MicroserviceQueryDto,
@@ -46,10 +45,6 @@ describe('MicroservicesController', () => {
         delete: jest.fn(),
     };
 
-    const jenkinsServiceMock = {
-        triggerJob: jest.fn(),
-    };
-
     beforeEach(async () => {
         jest.clearAllMocks();
 
@@ -59,10 +54,6 @@ describe('MicroservicesController', () => {
                 {
                     provide: MicroservicesService,
                     useValue: serviceMock,
-                },
-                {
-                    provide: JenkinsService,
-                    useValue: jenkinsServiceMock,
                 },
             ],
         }).compile();
@@ -86,10 +77,6 @@ describe('MicroservicesController', () => {
             const result = await controller.create(dto);
 
             expect(serviceMock.create).toHaveBeenCalledWith(dto);
-            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('initial-ms', {
-                serviceName: mockMicroservice.name,
-                template: template.name,
-            });
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result).toMatchObject({
                 _id: mockMicroservice.id,
@@ -164,14 +151,6 @@ describe('MicroservicesController', () => {
             expect(result.sourceRepoUrl).toBe(dto.sourceRepoUrl);
         });
 
-        it('does not trigger a Jenkins job', async () => {
-            serviceMock.update.mockResolvedValue({ ...mockMicroservice, ...dto });
-
-            await controller.update(mockMicroservice.name, dto);
-
-            expect(jenkinsServiceMock.triggerJob).not.toHaveBeenCalled();
-        });
-
         it('propagates a not-found error from the service', async () => {
             const error = new Error('Microservice not found');
             serviceMock.update.mockRejectedValueOnce(error);
@@ -181,15 +160,13 @@ describe('MicroservicesController', () => {
     });
 
     describe('delete', () => {
-        it('deletes by id, triggers the delete job, and returns nothing', async () => {
+        // Tear-down now runs via POST /api/jobs/destroy, not as a side effect here.
+        it('deletes by id and returns nothing', async () => {
             serviceMock.delete.mockResolvedValue(mockMicroservice);
 
             const result = await controller.delete(mockMicroservice.id);
 
             expect(serviceMock.delete).toHaveBeenCalledWith({ _id: mockMicroservice.id });
-            expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('destroy-ms', {
-                serviceName: mockMicroservice.name,
-            });
             expect(result).toBeUndefined();
         });
     });

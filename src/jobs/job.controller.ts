@@ -1,69 +1,95 @@
-import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query } from "@nestjs/common";
+import { Injectable, Controller, Get, Post, Patch, Delete, HttpStatus, HttpCode, Body, Query, applyDecorators } from "@nestjs/common";
 import { ApiParam, ApiResponse } from "@nestjs/swagger";
-import { CreateDeploymentDto, DeploymentQueryDto, DeploymentResponseDto, PaginatedDeploymentResponseDto, UpdateDeploymentStatusDto } from "./dtos";
+import {
+    CreateBuildJobDto,
+    CreateDeployJobDto,
+    CreateDestroyJobDto,
+    CreateInitializeJobDto,
+    JobQueryDto,
+    JobResponseDto,
+    PaginatedJobResponseDto,
+    UpdateJobStatusDto,
+} from "./dtos";
 import { ErrorResponseDto } from "src/shared/dtos/error-response.dto";
-import { DeploymentsService } from "./deployments.service";
+import { JobService } from "./job.service";
 import { ObjectId } from "src/shared/decorators/object-id.decorator";
-import { JenkinsService } from "src/jenkins/jenkins.service";
-import { MicroservicesService } from "src/microservices/microservices.service";
 
 const ID_PARAM = {
     name: "id",
-    description: "The unique identifier of the deployment",
+    description: "The unique identifier of the job",
     type: String,
 };
 
+/** All four trigger endpoints answer with the same set of responses. */
+const TriggerResponses = () =>
+    applyDecorators(
+        HttpCode(HttpStatus.CREATED),
+        ApiResponse({
+            status: HttpStatus.CREATED,
+            description: 'Job recorded and the Jenkins pipeline triggered',
+            type: JobResponseDto,
+        }),
+        ApiResponse({
+            status: HttpStatus.BAD_REQUEST,
+            description: 'Invalid job payload',
+            type: ErrorResponseDto,
+        }),
+        ApiResponse({
+            status: HttpStatus.NOT_FOUND,
+            description: 'Referenced microservice or template not found',
+            type: ErrorResponseDto,
+        }),
+        ApiResponse({
+            status: HttpStatus.INTERNAL_SERVER_ERROR,
+            description: 'Internal server error',
+            type: ErrorResponseDto,
+        }),
+    );
+
 @Injectable()
-@Controller("deployments")
-export class DeploymentsController {
+@Controller("jobs")
+export class JobController {
     constructor(
-        private readonly deploymentsService: DeploymentsService,
-        private readonly jenkinsService: JenkinsService,
-        private readonly microservicesService: MicroservicesService,
+        private readonly jobService: JobService,
     ) { }
 
-    @Post()
-    @ApiResponse({
-        status: HttpStatus.CREATED,
-        description: 'Create deployment successfully',
-        type: DeploymentResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.BAD_REQUEST,
-        description: 'Invalid deployment payload',
-        type: ErrorResponseDto,
-    })
-    @ApiResponse({
-        status: HttpStatus.INTERNAL_SERVER_ERROR,
-        description: 'Internal server error',
-        type: ErrorResponseDto,
-    })
-    @HttpCode(HttpStatus.CREATED)
-    async create(
-        @Body() createDeploymentDto: CreateDeploymentDto,
-    ): Promise<DeploymentResponseDto> {
-        let deployment = await this.deploymentsService.create(createDeploymentDto);
-        try {
-            const buildNumber = await this.jenkinsService.triggerJob('deploy-ms', {
-                packageName: deployment.service.name,
-                packageVersion: deployment.version,
-                packageDigest: deployment.digest,
-                environment: deployment.targetEnv,
-                deploymentId: deployment.id,
-            });
-            deployment = await this.deploymentsService.update({ _id: deployment.id }, { buildNumber }, { new: true });
-        } catch (error) {
-            await this.deploymentsService.delete({ _id: deployment.id });
-            throw error;
-        }
-        return new DeploymentResponseDto(deployment);
+    @Post('deploy')
+    @TriggerResponses()
+    async createDeploy(
+        @Body() createDeployJobDto: CreateDeployJobDto,
+    ): Promise<JobResponseDto> {
+        return new JobResponseDto(await this.jobService.triggerDeploy(createDeployJobDto));
+    }
+
+    @Post('build')
+    @TriggerResponses()
+    async createBuild(
+        @Body() createBuildJobDto: CreateBuildJobDto,
+    ): Promise<JobResponseDto> {
+        return new JobResponseDto(await this.jobService.triggerBuild(createBuildJobDto));
+    }
+
+    @Post('initialize')
+    @TriggerResponses()
+    async createInitialize(
+        @Body() createInitializeJobDto: CreateInitializeJobDto,
+    ): Promise<JobResponseDto> {
+        return new JobResponseDto(await this.jobService.triggerInitialize(createInitializeJobDto));
+    }
+
+    @Post('destroy')
+    @TriggerResponses()
+    async createDestroy(
+        @Body() createDestroyJobDto: CreateDestroyJobDto,
+    ): Promise<JobResponseDto> {
+        return new JobResponseDto(await this.jobService.triggerDestroy(createDestroyJobDto));
     }
 
     @Patch(":id/status")
     @ApiResponse({
         status: HttpStatus.OK,
-        description: 'Deployment status updated successfully',
-        type: DeploymentResponseDto,
+        description: 'Job status updated successfully',
+        type: JobResponseDto,
     })
     @ApiResponse({
         status: HttpStatus.BAD_REQUEST,
@@ -72,7 +98,7 @@ export class DeploymentsController {
     })
     @ApiResponse({
         status: HttpStatus.NOT_FOUND,
-        description: 'No deployment matches the job and build number',
+        description: 'Job not found',
         type: ErrorResponseDto,
     })
     @ApiResponse({
@@ -83,24 +109,22 @@ export class DeploymentsController {
     @ApiParam(ID_PARAM)
     @HttpCode(HttpStatus.OK)
     async updateStatus(
-        @Body() updateDeploymentStatusDto: UpdateDeploymentStatusDto,
+        @Body() updateJobStatusDto: UpdateJobStatusDto,
         @ObjectId("id") id: string,
-    ): Promise<DeploymentResponseDto> {
-        const deployment = await this.deploymentsService.update(
-            {
-                _id: id
-            },
-            { status: updateDeploymentStatusDto.status },
+    ): Promise<JobResponseDto> {
+        const job = await this.jobService.update(
+            { _id: id },
+            { status: updateJobStatusDto.status },
             { new: true },
         );
-        return new DeploymentResponseDto(deployment);
+        return new JobResponseDto(job);
     }
 
     @Get()
     @ApiResponse({
         status: HttpStatus.OK,
-        description: 'List deployments successfully',
-        type: PaginatedDeploymentResponseDto,
+        description: 'List jobs successfully',
+        type: PaginatedJobResponseDto,
     })
     @ApiResponse({
         status: HttpStatus.BAD_REQUEST,
@@ -114,20 +138,20 @@ export class DeploymentsController {
     })
     @HttpCode(HttpStatus.OK)
     async findPaginated(
-        @Query() query: DeploymentQueryDto,
-    ): Promise<PaginatedDeploymentResponseDto> {
-        return this.deploymentsService.findPaginated(query);
+        @Query() query: JobQueryDto,
+    ): Promise<PaginatedJobResponseDto> {
+        return this.jobService.findPaginated(query);
     }
 
     @Get(":id")
     @ApiResponse({
         status: HttpStatus.OK,
-        description: 'Get deployment successfully',
-        type: DeploymentResponseDto,
+        description: 'Get job successfully',
+        type: JobResponseDto,
     })
     @ApiResponse({
         status: HttpStatus.NOT_FOUND,
-        description: 'Deployment not found',
+        description: 'Job not found',
         type: ErrorResponseDto,
     })
     @ApiResponse({
@@ -139,19 +163,19 @@ export class DeploymentsController {
     @HttpCode(HttpStatus.OK)
     async findOne(
         @ObjectId("id") id: string,
-    ): Promise<DeploymentResponseDto> {
-        const deployment = await this.deploymentsService.findOne({ _id: id });
-        return new DeploymentResponseDto(deployment);
+    ): Promise<JobResponseDto> {
+        const job = await this.jobService.findOne({ _id: id });
+        return new JobResponseDto(job);
     }
 
     @Delete(":id")
     @ApiResponse({
         status: HttpStatus.NO_CONTENT,
-        description: 'Delete deployment successfully',
+        description: 'Delete job successfully',
     })
     @ApiResponse({
         status: HttpStatus.NOT_FOUND,
-        description: 'Deployment not found',
+        description: 'Job not found',
         type: ErrorResponseDto,
     })
     @ApiResponse({
@@ -164,6 +188,6 @@ export class DeploymentsController {
     async delete(
         @ObjectId("id") id: string,
     ): Promise<void> {
-        await this.deploymentsService.delete({ _id: id });
+        await this.jobService.delete({ _id: id });
     }
 }
