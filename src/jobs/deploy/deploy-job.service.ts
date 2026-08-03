@@ -43,11 +43,11 @@ export class DeployJobService {
   }
 
   /** Applies the status the deploy pipeline reported. */
-  async updateStatus(id: string, status: Status): Promise<DeployJobDocument> {
+  async updateStatus(id: string, status: Status, buildNumber?: number): Promise<DeployJobDocument> {
     return this.jobTriggerService.update<DeployJobDocument>(
       this.deployJobModel,
       id,
-      { status },
+      { status, buildNumber },
     );
   }
 }

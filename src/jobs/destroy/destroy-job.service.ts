@@ -30,11 +30,11 @@ export class DestroyJobService {
   }
 
   /** Applies the status the destroy pipeline reported. */
-  async updateStatus(id: string, status: Status): Promise<DestroyJobDocument> {
+  async updateStatus(id: string, status: Status, buildNumber?: number): Promise<DestroyJobDocument> {
     return this.jobTriggerService.update<DestroyJobDocument>(
       this.destroyJobModel,
       id,
-      { status },
+      { status, buildNumber },
     );
   }
 }

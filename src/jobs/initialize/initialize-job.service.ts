@@ -62,7 +62,7 @@ export class InitializeJobService {
         const job = await this.jobTriggerService.update<InitializeJobDocument>(
             this.initializeJobModel,
             id,
-            { status },
+            { status, buildNumber: updateInitializeJobStatusDto.buildNumber },
         );
 
         if (status === Status.Failure) {
@@ -74,10 +74,6 @@ export class InitializeJobService {
                 );
             }
         } else if (status === Status.Success) {
-            if (!isNotEmpty(updateInitializeJobStatusDto.sourceRepoUrl)
-                || !isNotEmpty(updateInitializeJobStatusDto.configRepoUrl)) {
-                throw new BadRequestException('sourceRepoUrl and configRepoUrl must be provided');
-            }
             try {
                 await this.microservicesService.update(
                     { name: job.serviceName },

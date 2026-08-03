@@ -22,7 +22,6 @@ export class InitializeJobController {
     );
   }
 
-  /** A `failure` here also removes the microservice this job was provisioning. */
   @Patch(':id/status')
   @StatusResponses(InitializeJobResponseDto)
   async updateStatus(
