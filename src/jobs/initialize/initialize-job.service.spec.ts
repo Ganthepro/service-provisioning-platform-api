@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { InitializeJobService } from './initialize-job.service';
 import { InitializeJob } from './initialize-job.schema';
@@ -196,16 +196,16 @@ describe('InitializeJobService', () => {
       );
     });
 
-    it.each([
-      ['both urls', {}],
-      ['configRepoUrl', { sourceRepoUrl: SOURCE_REPO_URL }],
-      ['sourceRepoUrl', { configRepoUrl: CONFIG_REPO_URL }],
-    ])('rejects a success callback missing %s', async (_label, urls) => {
-      await expect(
-        service.updateStatus(JOB_ID, { status: Status.Success, ...urls }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+    // Whether the urls are required on success is enforced by
+    // UpdateInitializeJobStatusDto's @ValidateIf, not the service — a request
+    // missing them never reaches here.
+    it('does not itself validate that the urls are present', async () => {
+      await service.updateStatus(JOB_ID, { status: Status.Success });
 
-      expect(microservicesServiceMock.update).not.toHaveBeenCalled();
+      expect(microservicesServiceMock.update).toHaveBeenCalledWith(
+        { name: 'billing-api' },
+        { sourceRepoUrl: undefined, configRepoUrl: undefined },
+      );
     });
 
     // Failure carries no urls, so it must not be held to the same requirement.

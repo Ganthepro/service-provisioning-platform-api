@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { InitializeJob, InitializeJobDocument } from './initialize-job.schema';
@@ -9,7 +9,6 @@ import { JobType } from '../enums/job-type.enum';
 import { MicroservicesService } from 'src/microservices/microservices.service';
 import { TemplatesService } from 'src/templates/templates.service';
 import { Status } from 'src/shared/enum/status.enum';
-import { isNotEmpty } from 'class-validator';
 
 @Injectable()
 export class InitializeJobService {
@@ -79,7 +78,7 @@ export class InitializeJobService {
                     { name: job.serviceName },
                     {
                         sourceRepoUrl: updateInitializeJobStatusDto.sourceRepoUrl,
-                        configRepoUrl: updateInitializeJobStatusDto.configRepoUrl
+                        configRepoUrl: updateInitializeJobStatusDto.configRepoUrl,
                     },
                 );
             } catch (error) {
@@ -87,7 +86,6 @@ export class InitializeJobService {
                     `Could not update microservice '${job.serviceName}' after a successful initialize job: ${String(error)}`,
                 );
             }
-
         }
 
         return job;
