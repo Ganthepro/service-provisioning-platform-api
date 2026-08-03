@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsNumber, ValidateIf } from 'class-validator';
+import { IsEnum, IsInt, IsNotEmpty, IsPositive, ValidateIf } from 'class-validator';
 import { Status } from 'src/shared/enum/status.enum';
 
 export class UpdateJobStatusDto {
@@ -14,7 +14,8 @@ export class UpdateJobStatusDto {
 
   @ValidateIf((object: UpdateJobStatusDto) => object.status === Status.Success)
   @IsNotEmpty()
-  @IsNumber()
+  @IsPositive()
+  @IsInt()
   @ApiPropertyOptional({
     description: 'The build number of the job, required when status is success',
     example: 42,
