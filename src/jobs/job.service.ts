@@ -71,8 +71,8 @@ export class JobService {
             },
             {
                 serviceName: service.name,
-                version: dto.version,
-                branch: dto.branch,
+                packageVersion: dto.version,
+                gitBranch: dto.branch,
             },
         );
     }

@@ -19,8 +19,8 @@ export type DeployParams = {
 
 export type BuildParams = {
     serviceName: string;
-    version: string;
-    branch: string;
+    packageVersion: string;
+    gitBranch: string;
 };
 
 export type InitializeParams = {
