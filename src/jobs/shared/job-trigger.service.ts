@@ -71,7 +71,11 @@ export class JobTriggerService {
     ): Promise<TDoc> {
         try {
             const created = await model.create(job as Partial<JobDocument>);
-            return await created.populate('service');
+            // Only three of the four discriminators have a `service` path.
+            return await created.populate({
+                path: 'service',
+                strictPopulate: false,
+            });
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);
@@ -89,7 +93,7 @@ export class JobTriggerService {
         try {
             const updated = await model
                 .findOneAndUpdate({ _id: id }, update, { new: true })
-                .populate('service')
+                .populate({ path: 'service', strictPopulate: false })
                 .orFail();
             return updated as TDoc;
         } catch (error) {

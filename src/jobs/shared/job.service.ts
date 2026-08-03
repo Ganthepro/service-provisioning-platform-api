@@ -22,7 +22,11 @@ export class JobService {
 
   async findOne(filter: FilterQuery<JobDocument>): Promise<JobDocument> {
     try {
-      return await this.jobModel.findOne(filter).populate('service').orFail();
+      return await this.jobModel
+        .findOne(filter)
+        // Only three of the four discriminators have a `service` path.
+        .populate({ path: 'service', strictPopulate: false })
+        .orFail();
     } catch (error) {
       if (error instanceof Error.DocumentNotFoundError) {
         throw new NotFoundException('Job not found');
@@ -40,7 +44,7 @@ export class JobService {
         .filter()
         .pagination()
         .sorting()
-        .populate({ path: 'service' });
+        .populate({ path: 'service', strictPopulate: false });
       const jobs = await features.mongooseQuery;
       const total = await features.total;
       return new PaginatedJobResponseDto(jobs, total, query.limit, query.page);
