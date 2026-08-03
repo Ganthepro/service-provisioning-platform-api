@@ -1,12 +1,12 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsMongoId, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateDestroyJobDto {
   @IsNotEmpty()
-  @IsString()
+  @IsMongoId()
   @ApiProperty({
-    description: 'The name of the microservice being destroyed',
-    example: 'user-service',
+    description: 'The ID of the microservice being destroyed',
+    example: '507f1f77bcf86cd799439011',
   })
-  serviceName!: string;
+  microserviceId!: string;
 }

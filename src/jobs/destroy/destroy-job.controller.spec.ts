@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Types } from 'mongoose';
 import { DestroyJobController } from './destroy-job.controller';
 import { DestroyJobService } from './destroy-job.service';
 import { DestroyJobDocument } from './destroy-job.schema';
@@ -6,6 +7,7 @@ import { CreateDestroyJobDto, DestroyJobResponseDto } from './dtos';
 import { JobType } from '../enums/job-type.enum';
 import { Status } from 'src/shared/enum/status.enum';
 
+const microserviceId = new Types.ObjectId('507f1f77bcf86cd799439014');
 const JOB_ID = '507f1f77bcf86cd799439013';
 
 const mockJob = {
@@ -25,7 +27,9 @@ describe('DestroyJobController', () => {
     updateStatus: jest.fn(),
   };
 
-  const dto: CreateDestroyJobDto = { serviceName: 'billing-api' };
+  const dto: CreateDestroyJobDto = {
+    microserviceId: microserviceId.toString(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
