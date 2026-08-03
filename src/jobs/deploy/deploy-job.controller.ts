@@ -32,6 +32,7 @@ export class DeployJobController {
     const job = await this.deployJobService.updateStatus(
       id,
       updateJobStatusDto.status,
+      updateJobStatusDto.buildNumber,
     );
     return new DeployJobResponseDto(job);
   }

@@ -32,6 +32,7 @@ export class BuildJobController {
     const job = await this.buildJobService.updateStatus(
       id,
       updateJobStatusDto.status,
+      updateJobStatusDto.buildNumber,
     );
     return new BuildJobResponseDto(job);
   }

@@ -32,6 +32,7 @@ export class DestroyJobController {
     const job = await this.destroyJobService.updateStatus(
       id,
       updateJobStatusDto.status,
+      updateJobStatusDto.buildNumber,
     );
     return new DestroyJobResponseDto(job);
   }

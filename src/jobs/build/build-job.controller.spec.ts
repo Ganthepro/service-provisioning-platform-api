@@ -78,13 +78,14 @@ describe('BuildJobController', () => {
       });
 
       const result = await controller.updateStatus(
-        { status: Status.Failure },
+        { status: Status.Failure, buildNumber: 42 },
         JOB_ID,
       );
 
       expect(serviceMock.updateStatus).toHaveBeenCalledWith(
         JOB_ID,
         Status.Failure,
+        42,
       );
       expect(result.status).toBe(Status.Failure);
     });

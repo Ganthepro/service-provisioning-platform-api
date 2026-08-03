@@ -101,13 +101,14 @@ describe('DeployJobController', () => {
       });
 
       const result = await controller.updateStatus(
-        { status: Status.Success },
+        { status: Status.Success, buildNumber: 42 },
         JOB_ID,
       );
 
       expect(serviceMock.updateStatus).toHaveBeenCalledWith(
         JOB_ID,
         Status.Success,
+        42,
       );
       expect(result).toBeInstanceOf(DeployJobResponseDto);
       expect(result.status).toBe(Status.Success);

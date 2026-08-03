@@ -99,6 +99,7 @@ describe('InitializeJobController', () => {
         status: Status.Success,
         sourceRepoUrl: 'https://github.com/example/billing-api',
         configRepoUrl: 'https://github.com/example/billing-api-config',
+        buildNumber: 42,
       };
 
       await controller.updateStatus(dto, JOB_ID);
