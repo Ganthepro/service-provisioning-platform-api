@@ -212,8 +212,8 @@ describe('JobService', () => {
             });
             expect(jenkinsServiceMock.triggerJob).toHaveBeenCalledWith('build', {
                 serviceName: 'billing-api',
-                version: '1.4.2',
-                branch: 'main',
+                packageVersion: '1.4.2',
+                gitBranch: 'main',
                 jobId: mockJob.id,
             });
         });
