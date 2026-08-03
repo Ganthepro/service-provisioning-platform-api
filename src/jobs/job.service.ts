@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, InternalServerErrorException, Logger, NotFoundException } from "@nestjs/common";
 import { Job, JobDocument } from "./job.schema";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model, Error, FilterQuery, UpdateQuery, QueryOptions } from "mongoose";
@@ -28,6 +28,8 @@ type JobInput = Omit<Partial<Job>, 'service' | 'triggeredBy' | 'template'> & {
 
 @Injectable()
 export class JobService {
+    private readonly logger = new Logger(JobService.name);
+
     constructor(
         @InjectModel(Job.name)
         private readonly jobModel: Model<JobDocument>,
@@ -78,17 +80,31 @@ export class JobService {
     async triggerInitialize(dto: CreateInitializeJobDto): Promise<PersistedJob> {
         // The pipeline clones by template name, so resolve the id the caller sent.
         const template = await this.templatesService.findOne({ _id: dto.templateId });
-        return this.trigger(
-            {
-                type: JobType.Initialize,
-                serviceName: dto.serviceName,
-                template: dto.templateId,
-            },
-            {
-                serviceName: dto.serviceName,
-                template: template.name,
-            },
-        );
+        // Initialize owns the microservice record: create it up front so the job can
+        // reference it, and remove it again if the run never reaches Jenkins.
+        const microservice = await this.microservicesService.create({
+            name: dto.serviceName,
+            createdBy: dto.createdBy,
+            template: dto.templateId,
+        });
+        try {
+            return await this.trigger(
+                {
+                    type: JobType.Initialize,
+                    serviceName: dto.serviceName,
+                    service: microservice.id,
+                    triggeredBy: dto.createdBy,
+                    template: dto.templateId,
+                },
+                {
+                    serviceName: dto.serviceName,
+                    template: template.name,
+                },
+            );
+        } catch (error) {
+            await this.microservicesService.delete({ _id: microservice.id });
+            throw error;
+        }
     }
 
     async triggerDestroy(dto: CreateDestroyJobDto): Promise<PersistedJob> {
@@ -103,17 +119,9 @@ export class JobService {
         );
     }
 
-    /**
-     * Records the job, fires the matching Jenkins pipeline, and stores the build
-     * number it comes back with. The Jenkins job name is the JobType value verbatim.
-     * If the trigger fails the record is removed, so a Job document always
-     * corresponds to a build that actually reached Jenkins.
-     */
     private async trigger(job: JobInput, params: JobParams): Promise<PersistedJob> {
         let created = await this.create(job);
         try {
-            // Typed so the compiler enforces that jobId reaches the pipeline — it is
-            // what the callback posts back to PATCH /api/jobs/:id/status.
             const jenkinsParams: JenkinsJobParams = { ...params, jobId: created.id };
             const buildNumber = await this.jenkinsService.triggerJob(created.type, jenkinsParams);
             created = await this.update({ _id: created.id }, { buildNumber, status: Status.Running }, { new: true });
@@ -122,6 +130,31 @@ export class JobService {
             throw error;
         }
         return created;
+    }
+
+    /**
+     * Applies the status a pipeline reported. A failed initialize run means the
+     * microservice it was provisioning never came into existence, so the record
+     * created up front is removed; the Job itself is kept as failure history.
+     */
+    async updateStatus(id: string, status: Status): Promise<PersistedJob> {
+        const job = await this.update({ _id: id }, { status }, { new: true });
+
+        if (job.type === JobType.Initialize && status === Status.Failure) {
+            try {
+                // `serviceName` is unique on Microservice, so it identifies the record
+                // without having to unpick the populated `service` ref.
+                await this.microservicesService.delete({ name: job.serviceName });
+            } catch (error) {
+                // Cleanup finding nothing must not fail the callback — the pipeline
+                // only needs to know its status was recorded.
+                this.logger.warn(
+                    `Could not remove microservice '${job.serviceName}' after a failed initialize job: ${String(error)}`,
+                );
+            }
+        }
+
+        return job;
     }
 
     async create(job: JobInput): Promise<PersistedJob> {

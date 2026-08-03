@@ -43,7 +43,7 @@ describe('JobController', () => {
         triggerBuild: jest.fn(),
         triggerInitialize: jest.fn(),
         triggerDestroy: jest.fn(),
-        update: jest.fn(),
+        updateStatus: jest.fn(),
         findOne: jest.fn(),
         findPaginated: jest.fn(),
         delete: jest.fn(),
@@ -267,38 +267,39 @@ describe('JobController', () => {
         };
 
         it('writes the status onto the job named in the route', async () => {
-            serviceMock.update.mockResolvedValue(mockJob);
+            serviceMock.updateStatus.mockResolvedValue(mockJob);
 
             const result = await controller.updateStatus(dto, mockJob.id);
 
-            expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockJob.id },
-                { status: Status.Success },
-                { new: true },
+            expect(serviceMock.updateStatus).toHaveBeenCalledWith(
+                mockJob.id,
+                Status.Success,
             );
             expect(result).toBeInstanceOf(JobResponseDto);
             expect(result.status).toBe(Status.Success);
         });
 
         it('propagates a failure status from the pipeline', async () => {
-            serviceMock.update.mockResolvedValue({ ...mockJob, status: Status.Failure });
+            serviceMock.updateStatus.mockResolvedValue({
+                ...mockJob,
+                status: Status.Failure,
+            });
 
             const result = await controller.updateStatus(
                 { status: Status.Failure },
                 mockJob.id,
             );
 
-            expect(serviceMock.update).toHaveBeenCalledWith(
-                { _id: mockJob.id },
-                { status: Status.Failure },
-                { new: true },
+            expect(serviceMock.updateStatus).toHaveBeenCalledWith(
+                mockJob.id,
+                Status.Failure,
             );
             expect(result.status).toBe(Status.Failure);
         });
 
         it('propagates a not-found error for an unknown job', async () => {
             const error = new Error('Job not found');
-            serviceMock.update.mockRejectedValueOnce(error);
+            serviceMock.updateStatus.mockRejectedValueOnce(error);
 
             await expect(controller.updateStatus(dto, mockJob.id)).rejects.toBe(error);
         });

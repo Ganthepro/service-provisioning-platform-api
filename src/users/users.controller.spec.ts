@@ -51,7 +51,7 @@ describe('UsersController', () => {
         it('creates a user and returns a UserResponseDto', async () => {
             const dto: CreateUserDto = {
                 email: mockUser.email,
-                password: 'P@ssw0rd',
+                password: 'P@ssw0rd!',
                 firstname: mockUser.firstname,
                 lastname: mockUser.lastname,
             };

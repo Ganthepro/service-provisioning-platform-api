@@ -112,11 +112,7 @@ export class JobController {
         @Body() updateJobStatusDto: UpdateJobStatusDto,
         @ObjectId("id") id: string,
     ): Promise<JobResponseDto> {
-        const job = await this.jobService.update(
-            { _id: id },
-            { status: updateJobStatusDto.status },
-            { new: true },
-        );
+        const job = await this.jobService.updateStatus(id, updateJobStatusDto.status);
         return new JobResponseDto(job);
     }
 

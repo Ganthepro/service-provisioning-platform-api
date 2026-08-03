@@ -88,6 +88,8 @@ describe('JobService', () => {
 
     const microservicesServiceMock = {
         findOne: jest.fn(),
+        create: jest.fn(),
+        delete: jest.fn(),
     };
 
     const templatesServiceMock = {
@@ -117,6 +119,8 @@ describe('JobService', () => {
         });
         jenkinsServiceMock.triggerJob.mockResolvedValue(42);
         microservicesServiceMock.findOne.mockResolvedValue(mockMicroservice);
+        microservicesServiceMock.create.mockResolvedValue(mockMicroservice);
+        microservicesServiceMock.delete.mockResolvedValue(mockMicroservice);
         templatesServiceMock.findOne.mockResolvedValue(mockTemplate);
 
         const module: TestingModule = await Test.createTestingModule({
@@ -219,6 +223,7 @@ describe('JobService', () => {
         const dto = {
             serviceName: 'billing-api',
             templateId: templateId.toString(),
+            createdBy: triggeredBy.toString(),
         };
 
         // The pipeline clones by template name, so the id has to be resolved first.
@@ -235,15 +240,37 @@ describe('JobService', () => {
             });
         });
 
-        it('records the template id and no microservice reference', async () => {
+        it('creates the microservice record it is provisioning', async () => {
+            await service.triggerInitialize(dto);
+
+            expect(microservicesServiceMock.create).toHaveBeenCalledWith({
+                name: 'billing-api',
+                createdBy: triggeredBy.toString(),
+                template: templateId.toString(),
+            });
+        });
+
+        it('records the job against the microservice it just created', async () => {
             await service.triggerInitialize(dto);
 
             expect(modelMock.create).toHaveBeenCalledWith({
                 type: JobType.Initialize,
                 serviceName: 'billing-api',
+                service: microserviceId.toString(),
+                triggeredBy: triggeredBy.toString(),
                 template: templateId.toString(),
             });
-            expect(microservicesServiceMock.findOne).not.toHaveBeenCalled();
+        });
+
+        it('removes the microservice when the Jenkins trigger fails', async () => {
+            const error = new Error('jenkins down');
+            jenkinsServiceMock.triggerJob.mockRejectedValueOnce(error);
+
+            await expect(service.triggerInitialize(dto)).rejects.toBe(error);
+            expect(modelMock.findOneAndDelete).toHaveBeenCalledWith({ _id: mockJob.id });
+            expect(microservicesServiceMock.delete).toHaveBeenCalledWith({
+                _id: microserviceId.toString(),
+            });
         });
     });
 
@@ -333,6 +360,67 @@ describe('JobService', () => {
             await expect(
                 service.update({ _id: mockJob.id }, { status: Status.Failure }),
             ).rejects.toBeInstanceOf(NotFoundException);
+        });
+    });
+
+    describe('updateStatus', () => {
+        /** Makes the next `update` resolve to a job of the given type and status. */
+        const resolveUpdatedJob = (type: JobType, status: Status) =>
+            modelMock.findOneAndUpdate.mockReturnValue(
+                createPopulatedQueryMock(
+                    jest.fn().mockResolvedValue({ ...mockJob, type, status }),
+                ),
+            );
+
+        it('writes the status through', async () => {
+            resolveUpdatedJob(JobType.Deploy, Status.Success);
+
+            await service.updateStatus(mockJob.id, Status.Success);
+
+            expect(modelMock.findOneAndUpdate).toHaveBeenCalledWith(
+                { _id: mockJob.id },
+                { status: Status.Success },
+                { new: true },
+            );
+        });
+
+        // A failed initialize means the microservice never came into existence.
+        it('removes the microservice when an initialize job fails', async () => {
+            resolveUpdatedJob(JobType.Initialize, Status.Failure);
+
+            await service.updateStatus(mockJob.id, Status.Failure);
+
+            expect(microservicesServiceMock.delete).toHaveBeenCalledWith({
+                name: 'billing-api',
+            });
+        });
+
+        it('keeps the microservice when an initialize job succeeds', async () => {
+            resolveUpdatedJob(JobType.Initialize, Status.Success);
+
+            await service.updateStatus(mockJob.id, Status.Success);
+
+            expect(microservicesServiceMock.delete).not.toHaveBeenCalled();
+        });
+
+        it('leaves the microservice alone when a non-initialize job fails', async () => {
+            resolveUpdatedJob(JobType.Deploy, Status.Failure);
+
+            await service.updateStatus(mockJob.id, Status.Failure);
+
+            expect(microservicesServiceMock.delete).not.toHaveBeenCalled();
+        });
+
+        // The pipeline only needs to know its status was recorded.
+        it('still reports the status when the microservice cleanup fails', async () => {
+            resolveUpdatedJob(JobType.Initialize, Status.Failure);
+            microservicesServiceMock.delete.mockRejectedValueOnce(
+                new NotFoundException('Microservice not found'),
+            );
+
+            await expect(
+                service.updateStatus(mockJob.id, Status.Failure),
+            ).resolves.toMatchObject({ status: Status.Failure });
         });
     });
 

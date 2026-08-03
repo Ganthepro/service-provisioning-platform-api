@@ -15,7 +15,7 @@ export class CreateUserDto {
     @IsNotEmpty()
     @ApiProperty({
         description: "The password of the user",
-        example: "P@ssw0rd"
+        example: "P@ssw0rd!"
     })
     @IsStrongPassword({
         minLength: 8,

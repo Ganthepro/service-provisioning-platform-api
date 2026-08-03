@@ -17,4 +17,13 @@ export class CreateInitializeJobDto {
         example: "507f1f77bcf86cd799439011"
     })
     templateId!: string;
+
+    // TODO: Consider removing this field and using the authenticated user instead.
+    @IsMongoId()
+    @IsNotEmpty()
+    @ApiProperty({
+        description: "The id of the user creating the microservice",
+        example: "507f1f77bcf86cd799439011"
+    })
+    createdBy!: string;
 }

@@ -72,7 +72,7 @@ describe('UsersService', () => {
     describe('create', () => {
         const dto: CreateUserDto = {
             email: mockUser.email,
-            password: 'P@ssw0rd',
+            password: 'P@ssw0rd!',
             firstname: mockUser.firstname,
             lastname: mockUser.lastname,
         };
