@@ -1,1 +1,1 @@
-export * from "./job-params.interface";
+export * from './job-params.interface';

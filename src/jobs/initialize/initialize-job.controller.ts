@@ -1,0 +1,38 @@
+import { Injectable, Controller, Post, Patch, Body } from '@nestjs/common';
+import { CreateInitializeJobDto, InitializeJobResponseDto, UpdateInitializeJobStatusDto } from './dtos';
+import { InitializeJobService } from './initialize-job.service';
+import { ObjectId } from 'src/shared/decorators/object-id.decorator';
+import {
+  StatusResponses,
+  TriggerResponses,
+} from '../shared/job-endpoint.decorators';
+
+@Injectable()
+@Controller('jobs/initialize')
+export class InitializeJobController {
+  constructor(private readonly initializeJobService: InitializeJobService) {}
+
+  @Post()
+  @TriggerResponses(InitializeJobResponseDto)
+  async create(
+    @Body() createInitializeJobDto: CreateInitializeJobDto,
+  ): Promise<InitializeJobResponseDto> {
+    return new InitializeJobResponseDto(
+      await this.initializeJobService.trigger(createInitializeJobDto),
+    );
+  }
+
+  /** A `failure` here also removes the microservice this job was provisioning. */
+  @Patch(':id/status')
+  @StatusResponses(InitializeJobResponseDto)
+  async updateStatus(
+    @Body() updateInitializeJobStatusDto: UpdateInitializeJobStatusDto,
+    @ObjectId('id') id: string,
+  ): Promise<InitializeJobResponseDto> {
+    const job = await this.initializeJobService.updateStatus(
+      id,
+      updateInitializeJobStatusDto,
+    );
+    return new InitializeJobResponseDto(job);
+  }
+}

@@ -1,6 +1,6 @@
 export enum JobType {
-    Deploy = "deploy",
-    Destroy = "destroy",
-    Build = "build",
-    Initialize = "initialize",
+  Deploy = 'deploy',
+  Destroy = 'destroy',
+  Build = 'build',
+  Initialize = 'initialize',
 }

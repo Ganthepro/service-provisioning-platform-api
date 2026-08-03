@@ -139,9 +139,10 @@ describe('MicroservicesController', () => {
     describe('update', () => {
         const dto: UpdateMicroserviceDto = {
             sourceRepoUrl: 'https://github.com/example/renamed-api',
+            configRepoUrl: 'https://github.com/example/renamed-api-config',
         };
 
-        it('updates the source repository url and returns the updated microservice', async () => {
+        it('updates the repository urls and returns the updated microservice', async () => {
             serviceMock.update.mockResolvedValue({ ...mockMicroservice, ...dto });
 
             const result = await controller.update(mockMicroservice.name, dto);
@@ -149,6 +150,7 @@ describe('MicroservicesController', () => {
             expect(serviceMock.update).toHaveBeenCalledWith({ name: mockMicroservice.name }, dto);
             expect(result).toBeInstanceOf(MicroserviceResponseDto);
             expect(result.sourceRepoUrl).toBe(dto.sourceRepoUrl);
+            expect(result.configRepoUrl).toBe(dto.configRepoUrl);
         });
 
         it('propagates a not-found error from the service', async () => {

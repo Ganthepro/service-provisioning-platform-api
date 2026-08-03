@@ -11,33 +11,33 @@
  * `JenkinsJobParams` type below is what makes that non-optional.
  */
 export type DeployParams = {
-    packageName: string;
-    packageVersion: string;
-    packageDigest: string;
-    environment: string;
+  packageName: string;
+  packageVersion: string;
+  packageDigest: string;
+  environment: string;
 };
 
 export type BuildParams = {
-    serviceName: string;
-    packageVersion: string;
-    gitBranch: string;
+  serviceName: string;
+  packageVersion: string;
+  gitBranch: string;
 };
 
 export type InitializeParams = {
-    serviceName: string;
-    /** The template's name, not its id — this is what the pipeline clones. */
-    template: string;
+  serviceName: string;
+  /** The template's name, not its id — this is what the pipeline clones. */
+  template: string;
 };
 
 export type DestroyParams = {
-    serviceName: string;
+  serviceName: string;
 };
 
 export type JobParams =
-    | DeployParams
-    | BuildParams
-    | InitializeParams
-    | DestroyParams;
+  | DeployParams
+  | BuildParams
+  | InitializeParams
+  | DestroyParams;
 
 /**
  * What actually reaches Jenkins. Every pipeline receives `jobId` and posts back to
