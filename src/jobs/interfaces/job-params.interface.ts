@@ -11,7 +11,7 @@
  * `JenkinsJobParams` type below is what makes that non-optional.
  */
 export type DeployParams = {
-  packageName: string;
+  serviceName: string;
   packageVersion: string;
   packageDigest: string;
   environment: string;

@@ -97,7 +97,7 @@ describe('DeployJobService', () => {
         modelMock,
         expect.anything(),
         {
-          packageName: 'billing-api',
+          serviceName: 'billing-api',
           packageVersion: '1.4.2',
           packageDigest: DIGEST,
           environment: Environment.Development,

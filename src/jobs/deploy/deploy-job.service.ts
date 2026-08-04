@@ -34,7 +34,7 @@ export class DeployJobService {
         digest: dto.digest,
       },
       {
-        packageName: service.name,
+        serviceName: service.name,
         packageVersion: dto.version,
         packageDigest: dto.digest,
         environment: dto.targetEnv,
