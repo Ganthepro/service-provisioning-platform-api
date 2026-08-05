@@ -24,6 +24,7 @@ describe('DeployJobService', () => {
   const jobTriggerServiceMock = {
     trigger: jest.fn(),
     update: jest.fn(),
+    findOne: jest.fn(),
   };
 
   const microservicesServiceMock = {
@@ -61,6 +62,22 @@ describe('DeployJobService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('findOne', () => {
+    // Scoping to the discriminator model is JobTriggerService's job, not this
+    // one's — verify only that the id and model reach it.
+    it('delegates to JobTriggerService.findOne with the deploy model', async () => {
+      jobTriggerServiceMock.findOne.mockResolvedValue({ id: JOB_ID });
+
+      const result = await service.findOne(JOB_ID);
+
+      expect(jobTriggerServiceMock.findOne).toHaveBeenCalledWith(
+        modelMock,
+        JOB_ID,
+      );
+      expect(result).toEqual({ id: JOB_ID });
+    });
   });
 
   describe('trigger', () => {

@@ -20,6 +20,13 @@ export class DestroyJobService {
     private readonly microservicesService: MicroservicesService,
   ) {}
 
+  async findOne(id: string): Promise<DestroyJobDocument> {
+    return this.jobTriggerService.findOne<DestroyJobDocument>(
+      this.destroyJobModel,
+      id,
+    );
+  }
+
   async trigger(dto: CreateDestroyJobDto): Promise<DestroyJobDocument> {
     const service = await this.microservicesService.findOne({
       _id: dto.microserviceId,

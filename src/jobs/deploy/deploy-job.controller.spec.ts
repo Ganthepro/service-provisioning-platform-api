@@ -34,6 +34,7 @@ describe('DeployJobController', () => {
   const serviceMock = {
     trigger: jest.fn(),
     updateStatus: jest.fn(),
+    findOne: jest.fn(),
   };
 
   const dto: CreateDeployJobDto = {
@@ -48,6 +49,7 @@ describe('DeployJobController', () => {
     jest.clearAllMocks();
     serviceMock.trigger.mockResolvedValue(mockJob);
     serviceMock.updateStatus.mockResolvedValue(mockJob);
+    serviceMock.findOne.mockResolvedValue(mockJob);
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DeployJobController],
@@ -90,6 +92,23 @@ describe('DeployJobController', () => {
       serviceMock.trigger.mockRejectedValueOnce(error);
 
       await expect(controller.create(dto)).rejects.toBe(error);
+    });
+  });
+
+  describe('findOne', () => {
+    it('looks up by id and returns a DeployJobResponseDto', async () => {
+      const result = await controller.findOne(JOB_ID);
+
+      expect(serviceMock.findOne).toHaveBeenCalledWith(JOB_ID);
+      expect(result).toBeInstanceOf(DeployJobResponseDto);
+      expect(result).toMatchObject({ _id: JOB_ID, digest: DIGEST });
+    });
+
+    it('propagates a not-found error for an unknown job', async () => {
+      const error = new Error('Job not found');
+      serviceMock.findOne.mockRejectedValueOnce(error);
+
+      await expect(controller.findOne(JOB_ID)).rejects.toBe(error);
     });
   });
 

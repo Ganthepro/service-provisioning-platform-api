@@ -1,8 +1,8 @@
 import {
-    BadRequestException,
-    Injectable,
-    InternalServerErrorException,
-    NotFoundException,
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Error, Model } from 'mongoose';
 import { JobDocument } from './job.schema';
@@ -29,92 +29,109 @@ export type JobInput = Record<string, unknown>;
  */
 @Injectable()
 export class JobTriggerService {
-    constructor(private readonly jenkinsService: JenkinsService) { }
+  constructor(private readonly jenkinsService: JenkinsService) {}
 
-    /**
-     * Records the job, fires the matching Jenkins pipeline, and stores the build
-     * number it comes back with. The Jenkins job name is the JobType value verbatim.
-     * If the trigger fails the record is removed, so a Job document always
-     * corresponds to a build that actually reached Jenkins.
-     */
-    async trigger<TDoc extends JobDocument = JobDocument>(
-        model: Model<JobDocument>,
-        job: JobInput,
-        params: JobParams,
-    ): Promise<TDoc> {
-        let created = await this.create<TDoc>(model, job);
-        try {
-            // Typed so the compiler enforces that jobId reaches the pipeline — it is
-            // what the callback posts back to PATCH /api/jobs/<type>/:id/status.
-            const jenkinsParams: JenkinsJobParams = {
-                ...params,
-                jobId: String(created.id),
-            };
-            const buildNumber = await this.jenkinsService.triggerJob(
-                created.type,
-                jenkinsParams,
-            );
-            created = await this.update<TDoc>(model, String(created.id), {
-                buildNumber,
-                status: Status.Running,
-            });
-        } catch (error) {
-            await this.delete(model, String(created.id));
-            throw error;
-        }
-        return created;
+  /**
+   * Records the job, fires the matching Jenkins pipeline, and stores the build
+   * number it comes back with. The Jenkins job name is the JobType value verbatim.
+   * If the trigger fails the record is removed, so a Job document always
+   * corresponds to a build that actually reached Jenkins.
+   */
+  async trigger<TDoc extends JobDocument = JobDocument>(
+    model: Model<JobDocument>,
+    job: JobInput,
+    params: JobParams,
+  ): Promise<TDoc> {
+    let created = await this.create<TDoc>(model, job);
+    try {
+      // Typed so the compiler enforces that jobId reaches the pipeline — it is
+      // what the callback posts back to PATCH /api/jobs/<type>/:id/status.
+      const jenkinsParams: JenkinsJobParams = {
+        ...params,
+        jobId: String(created.id),
+      };
+      const buildNumber = await this.jenkinsService.triggerJob(
+        created.type,
+        jenkinsParams,
+      );
+      created = await this.update<TDoc>(model, String(created.id), {
+        buildNumber,
+        status: Status.Running,
+      });
+    } catch (error) {
+      await this.delete(model, String(created.id));
+      throw error;
     }
+    return created;
+  }
 
-    async create<TDoc extends JobDocument = JobDocument>(
-        model: Model<JobDocument>,
-        job: JobInput,
-    ): Promise<TDoc> {
-        try {
-            const created = await model.create(job as Partial<JobDocument>);
-            // Only three of the four discriminators have a `service` path.
-            return await created.populate({
-                path: 'service',
-                strictPopulate: false,
-            });
-        } catch (error) {
-            if (error instanceof Error.ValidationError) {
-                throw new BadRequestException(error.message);
-            }
-            throw new InternalServerErrorException(String(error));
-        }
+  async findOne<TDoc extends JobDocument = JobDocument>(
+    model: Model<JobDocument>,
+    id: string,
+  ): Promise<TDoc> {
+    try {
+      return (await model
+        .findOne({ _id: id })
+        .populate({ path: 'service', strictPopulate: false })
+        .orFail()) as TDoc;
+    } catch (error) {
+      if (error instanceof Error.DocumentNotFoundError) {
+        throw new NotFoundException('Job not found');
+      }
+      throw new InternalServerErrorException(String(error));
     }
+  }
 
-    /** Updates by id and returns the new document, populated for the response DTO. */
-    async update<TDoc extends JobDocument = JobDocument>(
-        model: Model<JobDocument>,
-        id: string,
-        update: Record<string, unknown>,
-    ): Promise<TDoc> {
-        try {
-            const updated = await model
-                .findOneAndUpdate({ _id: id }, update, { new: true })
-                .populate({ path: 'service', strictPopulate: false })
-                .orFail();
-            return updated as TDoc;
-        } catch (error) {
-            if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Job not found');
-            }
-            throw new InternalServerErrorException(String(error));
-        }
+  async create<TDoc extends JobDocument = JobDocument>(
+    model: Model<JobDocument>,
+    job: JobInput,
+  ): Promise<TDoc> {
+    try {
+      const created = await model.create(job as Partial<JobDocument>);
+      // Only three of the four discriminators have a `service` path.
+      return await created.populate({
+        path: 'service',
+        strictPopulate: false,
+      });
+    } catch (error) {
+      if (error instanceof Error.ValidationError) {
+        throw new BadRequestException(error.message);
+      }
+      throw new InternalServerErrorException(String(error));
     }
+  }
 
-    async delete<TDoc extends JobDocument = JobDocument>(
-        model: Model<JobDocument>,
-        id: string,
-    ): Promise<TDoc> {
-        try {
-            return (await model.findOneAndDelete({ _id: id }).orFail()) as TDoc;
-        } catch (error) {
-            if (error instanceof Error.DocumentNotFoundError) {
-                throw new NotFoundException('Job not found');
-            }
-            throw new InternalServerErrorException(String(error));
-        }
+  /** Updates by id and returns the new document, populated for the response DTO. */
+  async update<TDoc extends JobDocument = JobDocument>(
+    model: Model<JobDocument>,
+    id: string,
+    update: Record<string, unknown>,
+  ): Promise<TDoc> {
+    try {
+      const updated = await model
+        .findOneAndUpdate({ _id: id }, update, { new: true })
+        .populate({ path: 'service', strictPopulate: false })
+        .orFail();
+      return updated as TDoc;
+    } catch (error) {
+      if (error instanceof Error.DocumentNotFoundError) {
+        throw new NotFoundException('Job not found');
+      }
+      throw new InternalServerErrorException(String(error));
     }
+  }
+
+  async delete<TDoc extends JobDocument = JobDocument>(
+    model: Model<JobDocument>,
+    id: string,
+  ): Promise<TDoc> {
+    try {
+      return (await model.findOneAndDelete({ _id: id }).orFail()) as TDoc;
+    } catch (error) {
+      if (error instanceof Error.DocumentNotFoundError) {
+        throw new NotFoundException('Job not found');
+      }
+      throw new InternalServerErrorException(String(error));
+    }
+  }
 }

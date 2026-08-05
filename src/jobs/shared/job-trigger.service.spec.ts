@@ -35,6 +35,7 @@ describe('JobTriggerService', () => {
 
   const modelMock = {
     create: jest.fn(),
+    findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
     findOneAndDelete: jest.fn(),
   };
@@ -141,6 +142,47 @@ describe('JobTriggerService', () => {
         service.trigger(model(), job, params),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(modelMock.findOneAndDelete).toHaveBeenCalledWith({ _id: JOB_ID });
+    });
+  });
+
+  describe('findOne', () => {
+    it('returns the matching document', async () => {
+      modelMock.findOne.mockReturnValue(
+        createPopulatedQueryMock(jest.fn().mockResolvedValue(mockJob)),
+      );
+
+      const result = await service.findOne(model(), JOB_ID);
+
+      expect(modelMock.findOne).toHaveBeenCalledWith({ _id: JOB_ID });
+      expect(result).toEqual(mockJob);
+    });
+
+    // `model` here stands for whichever discriminator injected it — Mongoose
+    // discriminator models merge their own `type` into every query, so this
+    // resolves to `{ _id, type: <that discriminator's value> }` at runtime,
+    // isolating one job type's reads from another's ids even on the same id.
+    it('throws NotFoundException when no document matches', async () => {
+      modelMock.findOne.mockReturnValue(
+        createPopulatedQueryMock(
+          jest.fn().mockRejectedValue(documentNotFound()),
+        ),
+      );
+
+      await expect(service.findOne(model(), JOB_ID)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('throws InternalServerErrorException on an unexpected error', async () => {
+      modelMock.findOne.mockReturnValue(
+        createPopulatedQueryMock(
+          jest.fn().mockRejectedValue(new Error('boom')),
+        ),
+      );
+
+      await expect(service.findOne(model(), JOB_ID)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
     });
   });
 

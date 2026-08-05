@@ -20,6 +20,7 @@ describe('BuildJobService', () => {
   const jobTriggerServiceMock = {
     trigger: jest.fn(),
     update: jest.fn(),
+    findOne: jest.fn(),
   };
 
   const microservicesServiceMock = {
@@ -55,6 +56,20 @@ describe('BuildJobService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('findOne', () => {
+    it('delegates to JobTriggerService.findOne with the build model', async () => {
+      jobTriggerServiceMock.findOne.mockResolvedValue({ id: JOB_ID });
+
+      const result = await service.findOne(JOB_ID);
+
+      expect(jobTriggerServiceMock.findOne).toHaveBeenCalledWith(
+        modelMock,
+        JOB_ID,
+      );
+      expect(result).toEqual({ id: JOB_ID });
+    });
   });
 
   describe('trigger', () => {

@@ -12,82 +12,89 @@ import { Status } from 'src/shared/enum/status.enum';
 
 @Injectable()
 export class InitializeJobService {
-    private readonly logger = new Logger(InitializeJobService.name);
+  private readonly logger = new Logger(InitializeJobService.name);
 
-    constructor(
-        @InjectModel(InitializeJob.name)
-        private readonly initializeJobModel: Model<JobDocument>,
-        private readonly jobTriggerService: JobTriggerService,
-        private readonly microservicesService: MicroservicesService,
-        private readonly templatesService: TemplatesService,
-    ) { }
+  constructor(
+    @InjectModel(InitializeJob.name)
+    private readonly initializeJobModel: Model<JobDocument>,
+    private readonly jobTriggerService: JobTriggerService,
+    private readonly microservicesService: MicroservicesService,
+    private readonly templatesService: TemplatesService,
+  ) {}
 
-    async trigger(dto: CreateInitializeJobDto): Promise<InitializeJobDocument> {
-        // The pipeline clones by template name, so resolve the id the caller sent.
-        const template = await this.templatesService.findOne({
-            _id: dto.templateId,
-        });
-        const microservice = await this.microservicesService.create({
-            name: dto.serviceName,
-            createdBy: dto.createdBy,
-            template: dto.templateId,
-        });
-        try {
-            return await this.jobTriggerService.trigger<InitializeJobDocument>(
-                this.initializeJobModel,
-                {
-                    type: JobType.Initialize,
-                    serviceName: dto.serviceName,
-                    service: microservice.id,
-                    triggeredBy: dto.createdBy,
-                    template: dto.templateId,
-                },
-                {
-                    serviceName: dto.serviceName,
-                    template: template.name,
-                },
-            );
-        } catch (error) {
-            await this.microservicesService.delete({ _id: microservice.id });
-            throw error;
-        }
+  async findOne(id: string): Promise<InitializeJobDocument> {
+    return this.jobTriggerService.findOne<InitializeJobDocument>(
+      this.initializeJobModel,
+      id,
+    );
+  }
+
+  async trigger(dto: CreateInitializeJobDto): Promise<InitializeJobDocument> {
+    // The pipeline clones by template name, so resolve the id the caller sent.
+    const template = await this.templatesService.findOne({
+      _id: dto.templateId,
+    });
+    const microservice = await this.microservicesService.create({
+      name: dto.serviceName,
+      createdBy: dto.createdBy,
+      template: dto.templateId,
+    });
+    try {
+      return await this.jobTriggerService.trigger<InitializeJobDocument>(
+        this.initializeJobModel,
+        {
+          type: JobType.Initialize,
+          serviceName: dto.serviceName,
+          service: microservice.id,
+          triggeredBy: dto.createdBy,
+          template: dto.templateId,
+        },
+        {
+          serviceName: dto.serviceName,
+          template: template.name,
+        },
+      );
+    } catch (error) {
+      await this.microservicesService.delete({ _id: microservice.id });
+      throw error;
     }
+  }
 
-    async updateStatus(
-        id: string,
-        updateInitializeJobStatusDto: UpdateInitializeJobStatusDto,
-    ): Promise<InitializeJobDocument> {
-        const status = updateInitializeJobStatusDto.status;
-        const job = await this.jobTriggerService.update<InitializeJobDocument>(
-            this.initializeJobModel,
-            id,
-            { status, buildNumber: updateInitializeJobStatusDto.buildNumber },
+  async updateStatus(
+    id: string,
+    updateInitializeJobStatusDto: UpdateInitializeJobStatusDto,
+  ): Promise<InitializeJobDocument> {
+    const status = updateInitializeJobStatusDto.status;
+    const job = await this.jobTriggerService.update<InitializeJobDocument>(
+      this.initializeJobModel,
+      id,
+      { status, buildNumber: updateInitializeJobStatusDto.buildNumber },
+    );
+
+    if (status === Status.Failure) {
+      try {
+        await this.microservicesService.delete({ name: job.serviceName });
+      } catch (error) {
+        this.logger.warn(
+          `Could not remove microservice '${job.serviceName}' after a failed initialize job: ${String(error)}`,
         );
-
-        if (status === Status.Failure) {
-            try {
-                await this.microservicesService.delete({ name: job.serviceName });
-            } catch (error) {
-                this.logger.warn(
-                    `Could not remove microservice '${job.serviceName}' after a failed initialize job: ${String(error)}`,
-                );
-            }
-        } else if (status === Status.Success) {
-            try {
-                await this.microservicesService.update(
-                    { name: job.serviceName },
-                    {
-                        sourceRepoUrl: updateInitializeJobStatusDto.sourceRepoUrl,
-                        configRepoUrl: updateInitializeJobStatusDto.configRepoUrl,
-                    },
-                );
-            } catch (error) {
-                this.logger.warn(
-                    `Could not update microservice '${job.serviceName}' after a successful initialize job: ${String(error)}`,
-                );
-            }
-        }
-
-        return job;
+      }
+    } else if (status === Status.Success) {
+      try {
+        await this.microservicesService.update(
+          { name: job.serviceName },
+          {
+            sourceRepoUrl: updateInitializeJobStatusDto.sourceRepoUrl,
+            configRepoUrl: updateInitializeJobStatusDto.configRepoUrl,
+          },
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Could not update microservice '${job.serviceName}' after a successful initialize job: ${String(error)}`,
+        );
+      }
     }
+
+    return job;
+  }
 }

@@ -34,6 +34,27 @@ export const TriggerResponses = (responseType: Type<unknown>) =>
     }),
   );
 
+/** Responses shared by all four per-type `findOne` endpoints. */
+export const ReadResponses = (responseType: Type<unknown>) =>
+  applyDecorators(
+    ApiParam(ID_PARAM),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Job found successfully',
+      type: responseType,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Job not found',
+      type: ErrorResponseDto,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Internal server error',
+      type: ErrorResponseDto,
+    }),
+  );
+
 /** Responses shared by all four status-callback endpoints. */
 export const StatusResponses = (responseType: Type<unknown>) =>
   applyDecorators(

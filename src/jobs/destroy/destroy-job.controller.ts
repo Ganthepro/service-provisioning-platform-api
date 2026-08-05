@@ -1,9 +1,10 @@
-import { Injectable, Controller, Post, Patch, Body } from '@nestjs/common';
+import { Injectable, Controller, Post, Patch, Body, Get } from '@nestjs/common';
 import { CreateDestroyJobDto, DestroyJobResponseDto } from './dtos';
 import { UpdateJobStatusDto } from '../shared/dtos';
 import { DestroyJobService } from './destroy-job.service';
 import { ObjectId } from 'src/shared/decorators/object-id.decorator';
 import {
+  ReadResponses,
   StatusResponses,
   TriggerResponses,
 } from '../shared/job-endpoint.decorators';
@@ -34,6 +35,13 @@ export class DestroyJobController {
       updateJobStatusDto.status,
       updateJobStatusDto.buildNumber,
     );
+    return new DestroyJobResponseDto(job);
+  }
+
+  @Get(':id')
+  @ReadResponses(DestroyJobResponseDto)
+  async findOne(@ObjectId('id') id: string): Promise<DestroyJobResponseDto> {
+    const job = await this.destroyJobService.findOne(id);
     return new DestroyJobResponseDto(job);
   }
 }

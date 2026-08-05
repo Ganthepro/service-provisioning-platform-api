@@ -20,10 +20,6 @@ export type JobDocument = HydratedDocument<Job>;
   discriminatorKey: 'type',
 })
 export class Job {
-  /**
-   * Supplied by Mongoose from the discriminator's registered value. Declared for
-   * TypeScript only — adding a @Prop here would collide with the discriminator key.
-   */
   type!: JobType;
 
   @Prop({

@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsInt, IsNotEmpty, IsPositive, ValidateIf } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsPositive,
+  ValidateIf,
+} from 'class-validator';
 import { Status } from 'src/shared/enum/status.enum';
 
 export class UpdateJobStatusDto {

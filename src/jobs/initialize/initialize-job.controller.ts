@@ -1,8 +1,13 @@
-import { Injectable, Controller, Post, Patch, Body } from '@nestjs/common';
-import { CreateInitializeJobDto, InitializeJobResponseDto, UpdateInitializeJobStatusDto } from './dtos';
+import { Injectable, Controller, Post, Patch, Body, Get } from '@nestjs/common';
+import {
+  CreateInitializeJobDto,
+  InitializeJobResponseDto,
+  UpdateInitializeJobStatusDto,
+} from './dtos';
 import { InitializeJobService } from './initialize-job.service';
 import { ObjectId } from 'src/shared/decorators/object-id.decorator';
 import {
+  ReadResponses,
   StatusResponses,
   TriggerResponses,
 } from '../shared/job-endpoint.decorators';
@@ -32,6 +37,13 @@ export class InitializeJobController {
       id,
       updateInitializeJobStatusDto,
     );
+    return new InitializeJobResponseDto(job);
+  }
+
+  @Get(':id')
+  @ReadResponses(InitializeJobResponseDto)
+  async findOne(@ObjectId('id') id: string): Promise<InitializeJobResponseDto> {
+    const job = await this.initializeJobService.findOne(id);
     return new InitializeJobResponseDto(job);
   }
 }

@@ -18,6 +18,13 @@ export class BuildJobService {
     private readonly microservicesService: MicroservicesService,
   ) {}
 
+  async findOne(id: string): Promise<BuildJobDocument> {
+    return this.jobTriggerService.findOne<BuildJobDocument>(
+      this.buildJobModel,
+      id,
+    );
+  }
+
   async trigger(dto: CreateBuildJobDto): Promise<BuildJobDocument> {
     const service = await this.microservicesService.findOne({
       _id: dto.microserviceId,
@@ -40,7 +47,11 @@ export class BuildJobService {
   }
 
   /** Applies the status the build pipeline reported. */
-  async updateStatus(id: string, status: Status, buildNumber?: number): Promise<BuildJobDocument> {
+  async updateStatus(
+    id: string,
+    status: Status,
+    buildNumber?: number,
+  ): Promise<BuildJobDocument> {
     return this.jobTriggerService.update<BuildJobDocument>(
       this.buildJobModel,
       id,

@@ -34,6 +34,7 @@ describe('InitializeJobController', () => {
   const serviceMock = {
     trigger: jest.fn(),
     updateStatus: jest.fn(),
+    findOne: jest.fn(),
   };
 
   const dto: CreateInitializeJobDto = {
@@ -46,6 +47,7 @@ describe('InitializeJobController', () => {
     jest.clearAllMocks();
     serviceMock.trigger.mockResolvedValue(mockJob);
     serviceMock.updateStatus.mockResolvedValue(mockJob);
+    serviceMock.findOne.mockResolvedValue(mockJob);
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InitializeJobController],
@@ -74,6 +76,26 @@ describe('InitializeJobController', () => {
         template: templateId.toString(),
       });
       expect(result.jobUrl).toContain('/job/initialize/42');
+    });
+  });
+
+  describe('findOne', () => {
+    it('looks up by id and returns an InitializeJobResponseDto', async () => {
+      const result = await controller.findOne(JOB_ID);
+
+      expect(serviceMock.findOne).toHaveBeenCalledWith(JOB_ID);
+      expect(result).toBeInstanceOf(InitializeJobResponseDto);
+      expect(result).toMatchObject({
+        _id: JOB_ID,
+        template: templateId.toString(),
+      });
+    });
+
+    it('propagates a not-found error for an unknown job', async () => {
+      const error = new Error('Job not found');
+      serviceMock.findOne.mockRejectedValueOnce(error);
+
+      await expect(controller.findOne(JOB_ID)).rejects.toBe(error);
     });
   });
 
