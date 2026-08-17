@@ -1,1 +1,1 @@
-export type InitialMicroserviceParameters = 'serviceName' | 'Template'
+export type InitialMicroserviceParameters = 'serviceName' | 'Template';

@@ -13,6 +13,9 @@ export class User {
     firstname!: string;
 
     @Prop({ required: true })
+    password!: string;
+
+    @Prop({ required: true })
     lastname!: string;
 
     @Prop({ required: true, unique: true })
