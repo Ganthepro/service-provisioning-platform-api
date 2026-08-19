@@ -6,6 +6,7 @@ import {
 } from './dtos';
 import { InitializeJobService } from './initialize-job.service';
 import { ObjectId } from 'src/shared/decorators/object-id.decorator';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import {
   ReadResponses,
   StatusResponses,
@@ -14,6 +15,7 @@ import {
 
 @Injectable()
 @Controller('jobs/initialize')
+@ApiBearerAuth()
 export class InitializeJobController {
   constructor(private readonly initializeJobService: InitializeJobService) {}
 

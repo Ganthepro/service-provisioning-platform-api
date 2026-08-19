@@ -7,7 +7,7 @@ import {
   HttpCode,
   Query,
 } from '@nestjs/common';
-import { ApiParam, ApiResponse } from '@nestjs/swagger';
+import { ApiParam, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JobQueryDto, JobResponseDto, PaginatedJobResponseDto } from './dtos';
 import { ErrorResponseDto } from 'src/shared/dtos/error-response.dto';
 import { JobService } from './job.service';
@@ -25,6 +25,7 @@ const ID_PARAM = {
  */
 @Injectable()
 @Controller('jobs')
+@ApiBearerAuth()
 export class JobController {
   constructor(private readonly jobService: JobService) {}
 

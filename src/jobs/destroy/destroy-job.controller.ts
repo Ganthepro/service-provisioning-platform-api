@@ -3,6 +3,7 @@ import { CreateDestroyJobDto, DestroyJobResponseDto } from './dtos';
 import { UpdateJobStatusDto } from '../shared/dtos';
 import { DestroyJobService } from './destroy-job.service';
 import { ObjectId } from 'src/shared/decorators/object-id.decorator';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import {
   ReadResponses,
   StatusResponses,
@@ -11,6 +12,7 @@ import {
 
 @Injectable()
 @Controller('jobs/destroy')
+@ApiBearerAuth()
 export class DestroyJobController {
   constructor(private readonly destroyJobService: DestroyJobService) {}
 
