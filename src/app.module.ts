@@ -17,7 +17,8 @@ import { SpanStatusCode } from '@opentelemetry/api';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { dotenvConfig } from './shared/config/dotenv.config';
 import { GLOBAL_CONFIG } from './shared/constants/global-config.constant';
-import { MongooseModule } from '@nestjs/mongoose';
+import { MongooseModule } from '@nestjs/mongoose/dist/mongoose.module';
+import { KubernetesModule } from './kubernetes/kubernetes.module';
 import { UsersModule } from './users/users.module';
 import { TemplatesModule } from './templates/templates.module';
 import { MicroservicesModule } from './microservices/microservices.module';
@@ -30,6 +31,7 @@ import { JenkinsModule } from './jenkins/jenkins.module';
     TemplatesModule,
     MicroservicesModule,
     JobModule,
+    KubernetesModule,
     MongooseModule.forRootAsync({
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>(GLOBAL_CONFIG.MONGO_URI),
