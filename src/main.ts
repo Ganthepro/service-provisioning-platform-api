@@ -20,7 +20,7 @@ async function bootstrap() {
         GLOBAL_CONFIG.IS_DEVELOPMENT,
       ),
       whitelist: true,
-      forbidNonWhitelisted: true,
+      forbidNonWhitelisted: false,
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
@@ -44,7 +44,9 @@ async function bootstrap() {
       .setVersion('dev')
       .build();
     const documentFactory = () => SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('docs', app, documentFactory);
+    SwaggerModule.setup('docs', app, documentFactory, {
+      jsonDocumentUrl: '/docs/json',
+    });
   }
 
   await app.listen(configService.get<number>(GLOBAL_CONFIG.PORT) ?? 3000);

@@ -22,6 +22,15 @@ export class PodQueryDto {
   namespace!: Environment;
 
   @ApiPropertyOptional({
+    description: 'The name of the service to filter pods by',
+    type: String,
+    example: 'service-provisioning-platform',
+  })
+  @IsOptional()
+  @IsString()
+  serviceName?: string;
+
+  @ApiPropertyOptional({
     description: 'Maximum pods to return in one page',
     type: Number,
     default: 10,

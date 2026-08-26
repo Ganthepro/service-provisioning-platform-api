@@ -8,7 +8,7 @@ import {
     PodLogStreamParamsDto,
     PodQueryDto,
 } from './dtos';
-import { ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 
 @Controller('kubernetes')
@@ -43,6 +43,7 @@ export class KubernetesController {
         return await this.kubernetesService.getPaginatedPods(
             query.namespace,
             query.limit,
+            query.serviceName,
             query.continue,
         );
     }

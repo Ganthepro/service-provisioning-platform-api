@@ -14,11 +14,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const response = ctx.getResponse<Response<ErrorResponseDto>>();
         const request = ctx.getRequest<Request>();
         const status = exception.getStatus();
+        const payload = exception.getResponse();
 
         response.status(status).json({
             statusCode: status,
             timestamp: new Date().toISOString(),
-            message: (exception.getResponse() as { message: string }).message,
+            message:
+                typeof payload === 'string'
+                    ? payload
+                    : ((payload as { message?: string }).message ??
+                      exception.message),
             path: request.url,
         });
     }

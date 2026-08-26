@@ -146,6 +146,7 @@ export class KubernetesService implements OnModuleInit {
     async getPaginatedPods(
         namespace: Environment,
         limit: number,
+        serviceName?: string,
         continueToken?: string,
     ): Promise<PaginatedPodResponseDto> {
         try {
@@ -153,6 +154,7 @@ export class KubernetesService implements OnModuleInit {
             const podList = await k8sApi.listNamespacedPod({
                 namespace,
                 limit,
+                labelSelector: serviceName ? `app.kubernetes.io/instance=${serviceName}` : undefined,
                 ...(continueToken ? { _continue: continueToken } : {}),
             });
             return new PaginatedPodResponseDto(podList);
