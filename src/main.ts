@@ -1,3 +1,4 @@
+import './tracing'; // must stay first: starts OpenTelemetry before Nest loads `http`
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
@@ -7,7 +8,6 @@ import { RequestMethod } from '@nestjs/common/enums/request-method.enum';
 import { HttpStatus } from '@nestjs/common/enums/http-status.enum';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
-
 
 async function bootstrap() {
   const configService = new ConfigService();
@@ -25,9 +25,7 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({
-    origin: configService.getOrThrow<string>(
-      GLOBAL_CONFIG.CORS_ALLOW_ORIGIN,
-    ),
+    origin: configService.getOrThrow<string>(GLOBAL_CONFIG.CORS_ALLOW_ORIGIN),
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'PUT'],
     optionsSuccessStatus: HttpStatus.OK,
     exposedHeaders: 'Authorization',
