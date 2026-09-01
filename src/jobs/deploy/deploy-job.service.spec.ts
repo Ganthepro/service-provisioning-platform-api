@@ -7,6 +7,7 @@ import { CreateDeployJobDto } from './dtos';
 import { JobTriggerService } from '../shared/job-trigger.service';
 import { JobType } from '../enums/job-type.enum';
 import { MicroservicesService } from 'src/microservices/microservices.service';
+import { GrafanaService } from 'src/grafana/grafana.service';
 import { Environment } from 'src/shared/enum/environment.enum';
 import { Status } from 'src/shared/enum/status.enum';
 
@@ -31,6 +32,10 @@ describe('DeployJobService', () => {
     findOne: jest.fn(),
   };
 
+  const grafanaServiceMock = {
+    createDashboard: jest.fn(),
+  };
+
   const dto: CreateDeployJobDto = {
     targetEnv: Environment.Development,
     deployedBy: triggeredBy.toString(),
@@ -47,6 +52,7 @@ describe('DeployJobService', () => {
     });
     jobTriggerServiceMock.trigger.mockResolvedValue({ id: JOB_ID });
     jobTriggerServiceMock.update.mockResolvedValue({ id: JOB_ID });
+    grafanaServiceMock.createDashboard.mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -54,6 +60,7 @@ describe('DeployJobService', () => {
         { provide: getModelToken(DeployJob.name), useValue: modelMock },
         { provide: JobTriggerService, useValue: jobTriggerServiceMock },
         { provide: MicroservicesService, useValue: microservicesServiceMock },
+        { provide: GrafanaService, useValue: grafanaServiceMock },
       ],
     }).compile();
 
