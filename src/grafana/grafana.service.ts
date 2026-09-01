@@ -81,13 +81,8 @@ export class GrafanaService implements OnModuleInit {
         return data;
     }
 
-    /**
-     * Swaps the template's baked-in service and environment for the target ones. The service name
-     * appears in ~40 PromQL expressions and the instance variable query, so the substitution runs
-     * over the raw JSON text rather than walking the panel tree.
-     */
-    private async renderDashboard({ serviceName, environment }: CreateDashboardOptions, folderUid: string): Promise<GrafanaDashboardResource> {
-        const raw = await fs.readFile(path.join(__dirname, 'dashboards', 'nestjs.json'), 'utf8');
+    private async renderDashboard({ serviceName, environment, templateName }: CreateDashboardOptions, folderUid: string): Promise<GrafanaDashboardResource> {
+        const raw = await fs.readFile(path.join(__dirname, 'dashboards', `${templateName}.json`), 'utf8');
         const rendered = raw
             .replaceAll(TEMPLATE_SERVICE_NAME, `${serviceName}-${environment}`)
             /** Anchored on the label so the environment swap cannot touch unrelated occurrences of 'dev'. */

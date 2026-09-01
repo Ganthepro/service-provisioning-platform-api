@@ -3,6 +3,7 @@ import { Environment } from "src/shared/enum/environment.enum";
 export interface CreateDashboardOptions {
     serviceName: string;
     environment: Environment;
+    templateName: string;
 }
 
 /** Kubernetes-shaped dashboard resource; `spec` is the v2 dashboard model (elements, layout, variables). */

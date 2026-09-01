@@ -62,9 +62,13 @@ export class DeployJobService {
       { status, buildNumber },
     );
     if (status === Status.Success) {
+      const microservice = await this.microservicesService.findOne({
+        _id: job.service,
+      });
       await this.grafanaService.createDashboard({
         environment: job.targetEnv,
         serviceName: job.serviceName,
+        templateName: microservice.template.name,
       });
     }
     return job;
