@@ -8,6 +8,7 @@ import { JobDocument } from '../shared/job.schema';
 import { JobType } from '../enums/job-type.enum';
 import { MicroservicesService } from 'src/microservices/microservices.service';
 import { Status } from 'src/shared/enum/status.enum';
+import { GrafanaService } from 'src/grafana/grafana.service';
 
 @Injectable()
 export class DeployJobService {
@@ -16,7 +17,8 @@ export class DeployJobService {
     private readonly deployJobModel: Model<JobDocument>,
     private readonly jobTriggerService: JobTriggerService,
     private readonly microservicesService: MicroservicesService,
-  ) {}
+    private readonly grafanaService: GrafanaService,
+  ) { }
 
   async findOne(id: string): Promise<DeployJobDocument> {
     return this.jobTriggerService.findOne<DeployJobDocument>(
@@ -49,16 +51,22 @@ export class DeployJobService {
     );
   }
 
-  /** Applies the status the deploy pipeline reported. */
   async updateStatus(
     id: string,
     status: Status,
     buildNumber?: number,
   ): Promise<DeployJobDocument> {
-    return this.jobTriggerService.update<DeployJobDocument>(
+    const job = await this.jobTriggerService.update<DeployJobDocument>(
       this.deployJobModel,
       id,
       { status, buildNumber },
     );
+    if (status === Status.Success) {
+      await this.grafanaService.createDashboard({
+        environment: job.targetEnv,
+        serviceName: job.serviceName,
+      });
+    }
+    return job;
   }
 }

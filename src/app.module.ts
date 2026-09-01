@@ -11,6 +11,7 @@ import { TemplatesModule } from './templates/templates.module';
 import { MicroservicesModule } from './microservices/microservices.module';
 import { JobModule } from './jobs/job.module';
 import { JenkinsModule } from './jenkins/jenkins.module';
+import { GrafanaModule } from './grafana/grafana.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { JenkinsModule } from './jenkins/jenkins.module';
     MicroservicesModule,
     JobModule,
     KubernetesModule,
+    GrafanaModule,
     MongooseModule.forRootAsync({
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>(GLOBAL_CONFIG.MONGO_URI),

@@ -19,4 +19,8 @@ export const dotenvConfig = Joi.object({
     JENKINS_URL: Joi.string().required(),
     JENKINS_USER: Joi.string().required(),
     JENKINS_TOKEN: Joi.string().required(),
+    GRAFANA_URL: Joi.string().required(),
+    GRAFANA_TOKEN: Joi.string().required(),
+    /** App Platform namespace: 'default' for self-hosted Grafana, 'stacks-<id>' on Grafana Cloud. */
+    GRAFANA_NAMESPACE: Joi.string().default('default'),
 });

@@ -23,6 +23,7 @@ import { JobType } from './enums/job-type.enum';
 import { JenkinsModule } from 'src/jenkins/jenkins.module';
 import { MicroservicesModule } from 'src/microservices/microservices.module';
 import { TemplatesModule } from 'src/templates/templates.module';
+import { GrafanaModule } from 'src/grafana/grafana.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { TemplatesModule } from 'src/templates/templates.module';
     JenkinsModule,
     MicroservicesModule,
     TemplatesModule,
+    GrafanaModule
   ],
   // The per-type controllers are registered first so their literal paths win over
   // JobController's `@Get(':id')`, which would otherwise swallow /jobs/deploy.
