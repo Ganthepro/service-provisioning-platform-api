@@ -107,10 +107,10 @@ export class GrafanaService implements OnModuleInit {
         };
     }
 
-    private async getFolderUid(environment: Environment): Promise<string> {
+    private async getFolderUid(environment: Environment): Promise<Environment> {
         const folder = await this.grafanaModel.findOne({ environment }).exec();
         if (!folder) throw new NotFoundException(`Grafana folder for environment '${environment}' not found`);
-        return folder._id;
+        return folder.environment;
     }
 
     private toHttpException(error: AxiosError, title: string): HttpException {
