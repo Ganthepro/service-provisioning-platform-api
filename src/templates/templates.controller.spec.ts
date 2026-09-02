@@ -51,7 +51,6 @@ describe('TemplatesController', () => {
     describe('create', () => {
         it('creates a template and returns a TemplateResponseDto', async () => {
             const dto: CreateTemplateDto = {
-                name: mockTemplate.name,
                 repositoryUrl: mockTemplate.repositoryUrl,
             };
             serviceMock.create.mockResolvedValue(mockTemplate);
@@ -95,8 +94,12 @@ describe('TemplatesController', () => {
 
     describe('update', () => {
         it('updates by id with { new: true } and returns a TemplateResponseDto', async () => {
-            const dto: UpdateTemplateDto = { name: 'nestjs-starter-v2' };
-            const updated = { ...mockTemplate, name: 'nestjs-starter-v2' };
+            // The name follows the repository URL, so a rename means pointing
+            // the template at a different repository.
+            const dto: UpdateTemplateDto = {
+                repositoryUrl: 'https://github.com/example/nestjs-starter-v2.git',
+            };
+            const updated = { ...mockTemplate, repositoryUrl: dto.repositoryUrl };
             serviceMock.update.mockResolvedValue(updated);
 
             const result = await controller.update(mockTemplate.id, dto);

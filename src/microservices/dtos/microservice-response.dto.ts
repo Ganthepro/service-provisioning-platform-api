@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Types } from "mongoose";
 import { Microservice, MicroserviceDocument } from "../microservices.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
+import { repositoryNameFrom } from "src/shared/utils/repository-name.util";
 
 export class MicroserviceResponseDto {
     @ApiProperty({
@@ -63,7 +64,7 @@ export class MicroserviceResponseDto {
             : undefined;
         if (microservice.template instanceof Types.ObjectId)
             throw new InternalServerErrorException('Microservice template was not populated');
-        this.template = microservice.template.name;
+        this.template = repositoryNameFrom(microservice.template.repositoryUrl);
         this.sourceRepoUrl = microservice.sourceRepoUrl ? microservice.sourceRepoUrl : undefined;
         this.configRepoUrl = microservice.configRepoUrl ? microservice.configRepoUrl : undefined;
     }

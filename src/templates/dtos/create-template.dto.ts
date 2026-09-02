@@ -1,15 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString, IsUrl } from "class-validator";
+import { IsNotEmpty, IsUrl } from "class-validator";
 
 export class CreateTemplateDto {
-    @IsNotEmpty()
-    @IsString()
-    @ApiProperty({
-        description: "The name of the template",
-        example: "nestjs-starter"
-    })
-    name!: string;
-
     @IsNotEmpty()
     @IsUrl()
     @ApiProperty({

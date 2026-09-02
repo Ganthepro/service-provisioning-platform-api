@@ -9,6 +9,7 @@ import { JobType } from '../enums/job-type.enum';
 import { MicroservicesService } from 'src/microservices/microservices.service';
 import { TemplatesService } from 'src/templates/templates.service';
 import { Status } from 'src/shared/enum/status.enum';
+import { repositoryNameFrom } from 'src/shared/utils/repository-name.util';
 
 @Injectable()
 export class InitializeJobService {
@@ -51,7 +52,7 @@ export class InitializeJobService {
         },
         {
           serviceName: dto.serviceName,
-          template: template.name,
+          template: repositoryNameFrom(template.repositoryUrl),
         },
       );
     } catch (error) {

@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Templates, TemplatesDocument } from "../templates.schema";
 import { PaginatedResponse } from "src/shared/pagination/dtos";
+import { repositoryNameFrom } from "src/shared/utils/repository-name.util";
 
 export class TemplateResponseDto {
     @ApiProperty({
@@ -26,7 +27,7 @@ export class TemplateResponseDto {
 
     constructor(template: Pick<TemplatesDocument, 'id' | keyof Templates>) {
         this._id = template.id;
-        this.name = template.name;
+        this.name = repositoryNameFrom(template.repositoryUrl);
         this.repositoryUrl = template.repositoryUrl;
     }
 }

@@ -8,10 +8,7 @@ export type TemplatesDocument = HydratedDocument<Templates>;
     versionKey: false,
 })
 export class Templates {
-    @Prop({ required: true, unique: true })
-    name!: string;
-
-    @Prop({ required: true, name: 'repository_url' })
+    @Prop({ required: true, name: 'repository_url', unique: true })
     repositoryUrl!: string;
 
     @Prop({

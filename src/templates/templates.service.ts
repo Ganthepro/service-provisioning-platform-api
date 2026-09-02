@@ -15,7 +15,7 @@ export class TemplatesService {
         createTemplateDto: CreateTemplateDto,
     ): Promise<Pick<TemplatesDocument, 'id' | keyof Templates>> {
         try {
-            return await this.templateModel.create(createTemplateDto);
+            return await this.templateModel.create({ ...createTemplateDto });
         } catch (error) {
             if (error instanceof Error.ValidationError) {
                 throw new BadRequestException(error.message);

@@ -58,9 +58,11 @@ describe('InitializeJobService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // The template name is derived from the repository URL, so the fixture
+    // carries the URL rather than a stored name.
     templatesServiceMock.findOne.mockResolvedValue({
       id: templateId.toString(),
-      name: 'nestjs-starter',
+      repositoryUrl: 'https://github.com/example/nestjs-starter.git',
     });
     microservicesServiceMock.create.mockResolvedValue({
       id: microserviceId.toString(),

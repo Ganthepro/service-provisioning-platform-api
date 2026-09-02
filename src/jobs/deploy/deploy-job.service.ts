@@ -9,6 +9,7 @@ import { JobType } from '../enums/job-type.enum';
 import { MicroservicesService } from 'src/microservices/microservices.service';
 import { Status } from 'src/shared/enum/status.enum';
 import { GrafanaService } from 'src/grafana/grafana.service';
+import { repositoryNameFrom } from 'src/shared/utils/repository-name.util';
 
 @Injectable()
 export class DeployJobService {
@@ -68,7 +69,7 @@ export class DeployJobService {
       await this.grafanaService.createDashboard({
         environment: job.targetEnv,
         serviceName: job.serviceName,
-        templateName: microservice.template.name,
+        templateName: repositoryNameFrom(microservice.template.repositoryUrl),
       });
     }
     return job;
