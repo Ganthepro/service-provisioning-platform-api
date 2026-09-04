@@ -9,7 +9,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Environment } from "src/shared/enum/environment.enum";
 import { InjectModel } from "@nestjs/mongoose";
-import { Grafana, GrafanaDocument } from "./grafana.schema";
 import { Model } from "mongoose";
 
 /** The service and environment the dashboard template was exported against; both are swapped per service. */
@@ -24,8 +23,6 @@ export class GrafanaService implements OnModuleInit {
     private readonly headers: Record<string, string>;
 
     constructor(
-        @InjectModel(Grafana.name)
-        private readonly grafanaModel: Model<GrafanaDocument>,
         private readonly httpService: HttpService,
         private readonly configService: ConfigService,
         
@@ -51,10 +48,9 @@ export class GrafanaService implements OnModuleInit {
         };
 
         try {
-            const folder = await firstValueFrom(
+            await firstValueFrom(
                 this.httpService.post<GrafanaFolderResponse>(url, payload, { headers: this.headers })
             )
-            await this.grafanaModel.create({ _id: folder.data.metadata.uid, environment });
             this.logger.log(`Created Grafana folder '${environment}'`);
         } catch (error) {
             const response = (error as AxiosError).response;
@@ -66,9 +62,7 @@ export class GrafanaService implements OnModuleInit {
     }
 
     async createDashboard(options: CreateDashboardOptions): Promise<GrafanaDashboardResponse> {
-        const folderUid = await this.getFolderUid(options.environment);
-        const dashboard = await this.renderDashboard(options, folderUid);
-        /** Take the version from the template so the endpoint can never drift from the body it carries. */
+        const dashboard = await this.renderDashboard(options);
         const url = `${this.grafanaUrl}/apis/${dashboard.apiVersion}/namespaces/${this.namespace}/dashboards`;
 
         const { data } = await firstValueFrom(
@@ -81,31 +75,21 @@ export class GrafanaService implements OnModuleInit {
         return data;
     }
 
-    private async renderDashboard({ serviceName, environment, templateName }: CreateDashboardOptions, folderUid: string): Promise<GrafanaDashboardResource> {
+    private async renderDashboard({ serviceName, environment, templateName }: CreateDashboardOptions): Promise<GrafanaDashboardResource> {
         const raw = await fs.readFile(path.join(__dirname, 'dashboards', `${templateName}.json`), 'utf8');
         const rendered = raw
             .replaceAll(TEMPLATE_SERVICE_NAME, `${serviceName}-${environment}`)
-            /** Anchored on the label so the environment swap cannot touch unrelated occurrences of 'dev'. */
             .replaceAll(`namespace=\\"${TEMPLATE_ENVIRONMENT}\\"`, `namespace=\\"${environment}\\"`);
-
         const dashboard = JSON.parse(rendered) as GrafanaDashboardResource;
-
-        /** The exported uid, resourceVersion and generation belong to the dashboard this was captured from. */
         return {
             apiVersion: dashboard.apiVersion,
             kind: dashboard.kind,
             metadata: {
                 name: `${environment}-${serviceName}`,
-                annotations: { [PARENT_FOLDER_ANNOTATION]: folderUid },
+                annotations: { [PARENT_FOLDER_ANNOTATION]: environment },
             },
             spec: { ...dashboard.spec, title: serviceName },
         };
-    }
-
-    private async getFolderUid(environment: Environment): Promise<Environment> {
-        const folder = await this.grafanaModel.findOne({ environment }).exec();
-        if (!folder) throw new NotFoundException(`Grafana folder for environment '${environment}' not found`);
-        return folder.environment;
     }
 
     private toHttpException(error: AxiosError, title: string): HttpException {
