@@ -17,6 +17,14 @@ export class PodResponseDto {
   })
   namespace!: string;
 
+  @ApiPropertyOptional({
+    description:
+      'The service the pod belongs to, from its app.kubernetes.io/instance label',
+    example: 'service-provisioning-platform',
+    type: String,
+  })
+  serviceName?: string;
+
   @ApiProperty({
     description: 'The lifecycle phase of the pod',
     example: 'Running',
@@ -74,6 +82,8 @@ export class PodResponseDto {
 
     this.name = pod.metadata?.name ?? '';
     this.namespace = pod.metadata?.namespace ?? '';
+    // Helm sets this on every chart-managed pod; it is a label, not an annotation.
+    this.serviceName = pod.metadata?.labels?.['app.kubernetes.io/instance'];
     this.phase = pod.status?.phase ?? 'Unknown';
     this.ready = `${containerStatuses.filter((c) => c.ready).length}/${totalContainers}`;
     this.restarts = containerStatuses.reduce(
