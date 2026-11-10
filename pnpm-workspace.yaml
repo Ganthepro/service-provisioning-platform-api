@@ -1,0 +1,6 @@
+minimumReleaseAge: 1440
+
+onlyBuiltDependencies:
+  - '@nestjs/core'
+  - protobufjs
+  - unrs-resolver
